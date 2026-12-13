@@ -3,57 +3,359 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Corner Video Watermark Remover (High Quality MP4)</title>
+    <title>Corner Video Watermark Remover Pro (MP4 + Audio)</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
-        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
-        .drop-zone { border: 2px dashed #00d2ff; padding: 30px 20px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; }
-        .drop-zone:hover, .drop-zone.dragover { background: #2f2f46; border-color: #00e676; }
-        .bar { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; align-items: center; }
-        input[type="number"], select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
-        button.action-btn { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
-        button.action-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
-        button.cancel-btn { background: #ff5252; color: #fff; font-weight: bold; border: none; padding: 12px 18px; font-size: 15px; border-radius: 5px; cursor: pointer; display: none; }
+        :root {
+            --bg: #12121c;
+            --card: #1d1d2b;
+            --panel: #252538;
+            --accent: #00d2ff;
+            --success: #00e676;
+            --danger: #ff5252;
+            --warn: #ffb300;
+            --text: #f0f0f5;
+            --muted: #9aa0b4;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.4;
+        }
+        .box {
+            max-width: 1050px;
+            margin: auto;
+            background: var(--card);
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+        }
+        h2 { margin: 0 0 6px; font-size: 24px; text-align: center; }
+        .sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 18px; }
 
-        .progress-box { background: #1e1e2e; border: 1px solid #3c3c56; border-radius: 8px; padding: 15px; margin: 15px 0; text-align: left; display: none; }
-        .progress-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-size: 15px; font-weight: bold; color: #00d2ff; }
-        .progress-track { width: 100%; height: 18px; background: #141420; border-radius: 999px; overflow: hidden; border: 1px solid #35354c; }
-        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00d2ff, #00e676); transition: width 0.15s ease; }
-        .progress-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 13px; color: #bbb; }
+        .drop-zone {
+            border: 2px dashed var(--accent);
+            padding: 26px 18px;
+            border-radius: 10px;
+            background: var(--panel);
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            background: #2b2b42;
+            border-color: var(--success);
+        }
+        .btn-group {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .pick-btn {
+            background: #343450;
+            color: #fff;
+            border: 1px solid var(--accent);
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+        .pick-btn:hover { background: var(--accent); color: #000; }
 
-        .note { background: #232334; border-left: 4px solid #ffb300; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #ddd; text-align: left; margin-top: 12px; }
-        .list { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
-        .row { background: #1e1e2e; padding: 12px 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
-        .row a { background: #00e676; color: #000; text-decoration: none; font-weight: bold; padding: 8px 14px; border-radius: 5px; font-size: 14px; }
-        video { display: none; }
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            background: var(--panel);
+            padding: 16px;
+            border-radius: 10px;
+            margin: 16px 0;
+        }
+        .ctrl {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .ctrl strong { color: var(--text); float: right; }
+        .ctrl select, .ctrl input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+        .ctrl select {
+            padding: 7px 8px;
+            border-radius: 6px;
+            border: 1px solid #3c3c58;
+            background: var(--card);
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        .preview-box {
+            display: none;
+            background: var(--panel);
+            padding: 14px;
+            border-radius: 10px;
+            margin: 14px 0;
+        }
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .preview-header select {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid #3c3c58;
+            padding: 5px 8px;
+            border-radius: 5px;
+            max-width: 260px;
+        }
+        .scrub-row {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+        .scrub-row input { flex: 1; accent-color: var(--success); }
+        .preview-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .preview-card {
+            background: var(--bg);
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .preview-card span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .preview-card canvas {
+            max-width: 100%;
+            max-height: 210px;
+            border-radius: 4px;
+            border: 1px solid #2e2e44;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 16px 0 10px;
+        }
+        button.action-btn {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            border: none;
+            padding: 12px 24px;
+            font-size: 15px;
+            border-radius: 7px;
+            cursor: pointer;
+        }
+        button.action-btn:disabled { background: #44445a; color: #888; cursor: not-allowed; }
+        #cancelBtn { background: var(--danger); color: #fff; display: none; }
+
+        .progress-box {
+            background: var(--panel);
+            border: 1px solid #3c3c56;
+            border-radius: 10px;
+            padding: 14px;
+            margin: 14px 0;
+            display: none;
+        }
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            font-size: 14px;
+            font-weight: 700;
+            color: var(--accent);
+            margin-bottom: 8px;
+        }
+        .progress-track {
+            width: 100%;
+            height: 14px;
+            background: #141420;
+            border-radius: 99px;
+            overflow: hidden;
+        }
+        .progress-fill {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            transition: width 0.15s ease;
+        }
+        .progress-meta {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 8px;
+            font-size: 12px;
+            color: var(--muted);
+        }
+
+        #status {
+            text-align: center;
+            color: var(--success);
+            font-weight: 600;
+            font-size: 14px;
+            margin: 10px 0;
+            min-height: 20px;
+        }
+        .list {
+            margin-top: 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .row {
+            background: var(--panel);
+            padding: 12px 15px;
+            border-radius: 8px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .row-info { display: flex; flex-direction: column; gap: 3px; }
+        .row-name { font-size: 14px; font-weight: 600; }
+        .row-meta { font-size: 12px; color: var(--muted); }
+        .row a {
+            background: var(--success);
+            color: #000;
+            text-decoration: none;
+            font-weight: 700;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 13px;
+        }
+
+        .note {
+            background: var(--panel);
+            border-left: 4px solid var(--warn);
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 16px;
+        }
+        video { position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+        @media (max-width: 600px) { .preview-pair { grid-template-columns: 1fr; } }
     </style>
 </head>
 <body>
 
 <div class="box">
-    <h2>🎬 Corner Video Watermark Remover (MP4)</h2>
+    <h2>🎬 Corner Video Watermark Remover Pro</h2>
+    <div class="sub">Original Audio Preserved • Sensitivity up to 200 • Live Frame Preview • High-Bitrate MP4</div>
+
     <div class="drop-zone" id="dropZone">
-        📁 यहाँ क्लिक करें या MP4 वीडियो फ़ाइलें ड्रैग करें
-        <input type="file" id="videoInput" accept="video/mp4,video/*" multiple style="position:fixed;left:-9999px;opacity:0;">
+        <div style="font-size:17px; font-weight:600;">📁 यहाँ क्लिक करें या MP4 वीडियो फ़ाइलें ड्रैग करें</div>
+        <div class="btn-group">
+            <button type="button" class="pick-btn" id="selectFilesBtn">Select Videos</button>
+            <button type="button" class="pick-btn" id="selectFolderBtn">Select Folder</button>
+        </div>
+        <input type="file" id="videoInput" accept="video/mp4,video/*" multiple style="display:none">
+        <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none">
     </div>
 
-    <div class="bar">
-        <label>Corner Area (%):
-            <input type="number" id="areaSize" value="14" min="5" max="30" style="width:65px;">
-        </label>
-        <label>Sensitivity:
-            <input type="number" id="thresh" value="180" min="100" max="245" style="width:70px;">
-        </label>
-        <label>Position:
+    <div class="controls">
+        <div class="ctrl">
+            <label>Position</label>
             <select id="pos">
                 <option value="br">Bottom-Right</option>
                 <option value="bl">Bottom-Left</option>
                 <option value="tr">Top-Right</option>
                 <option value="tl">Top-Left</option>
             </select>
-        </label>
-        <button class="action-btn" id="startBtn" disabled>Process MP4</button>
-        <button class="cancel-btn" id="cancelBtn">Cancel</button>
+        </div>
+        <div class="ctrl">
+            <label>Detection Mode</label>
+            <select id="mode">
+                <option value="light">White / Light Logo (Best)</option>
+                <option value="auto">Smart Auto (Light & Dark)</option>
+                <option value="dark">Dark Logo</option>
+                <option value="box">Full Corner Box (Force)</option>
+            </select>
+        </div>
+        <div class="ctrl">
+            <label>Output FPS</label>
+            <select id="fps">
+                <option value="30" selected>30 FPS (Smooth)</option>
+                <option value="60">60 FPS (High)</option>
+            </select>
+        </div>
+        <div class="ctrl">
+            <label>Corner Width % <strong id="wVal">12%</strong></label>
+            <input type="range" id="areaW" min="3" max="35" value="12">
+        </div>
+        <div class="ctrl">
+            <label>Corner Height % <strong id="hVal">12%</strong></label>
+            <input type="range" id="areaH" min="3" max="35" value="12">
+        </div>
+        <div class="ctrl">
+            <label>Sensitivity <strong id="sVal">90</strong></label>
+            <input type="range" id="sens" min="10" max="200" value="90">
+        </div>
+        <div class="ctrl">
+            <label>Halo Expand (px) <strong id="eVal">4px</strong></label>
+            <input type="range" id="expand" min="1" max="15" value="4">
+        </div>
+        <div class="ctrl">
+            <label>Keep Audio</label>
+            <select id="keepAudio">
+                <option value="yes" selected>Yes (Original Audio)</option>
+                <option value="no">No (Mute)</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="preview-box" id="previewBox">
+        <div class="preview-header">
+            <span>🔍 Live Frame Corner Preview (प्रोसेस से पहले सेटिंग चेक करें)</span>
+            <select id="previewSelect"></select>
+        </div>
+        <div class="scrub-row">
+            <span>Frame Time:</span>
+            <input type="range" id="scrub" min="0" max="100" value="10" step="0.5">
+            <span id="scrubTime">00:00</span>
+        </div>
+        <div class="preview-pair">
+            <div class="preview-card">
+                <span>Original Corner</span>
+                <canvas id="prevBefore"></canvas>
+            </div>
+            <div class="preview-card">
+                <span>Cleaned Result</span>
+                <canvas id="prevAfter"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions">
+        <button class="action-btn" id="startBtn" disabled>Process Videos</button>
+        <button class="action-btn" id="cancelBtn">Cancel</button>
     </div>
 
     <div class="progress-box" id="progressBox">
@@ -71,41 +373,406 @@
         </div>
     </div>
 
-    <div id="status" style="color:#00e676; font-weight:bold; margin:10px 0;"></div>
+    <div id="status"></div>
     <div class="list" id="outputList"></div>
 
     <div class="note">
-        <strong>ज़रूरी बात:</strong> ब्राउज़र में वीडियो को पिक्सल-लेवल पर एडिट करके दोबारा रिकॉर्ड करने पर <strong>100% mathematically lossless</strong> आउटपुट नहीं बन सकता; यहाँ हाई-बिटरेट और MP4 (`video/mp4`) कोडेक (जहाँ ब्राउज़र सपोर्ट करे) का उपयोग किया गया है। यदि आपको <strong>बिल्कुल 0% लॉस</strong> चाहिए, तो इसके लिए <strong>FFmpeg</strong> (जैसे FFmpeg.wasm या लोकल FFmpeg) का उपयोग करना सबसे सही रहता है।
+        <strong>टिप:</strong> बेहतर स्पीड के लिए प्रोसेसिंग के दौरान ब्राउज़र टैब को खुला रखें (बैकग्राउंड में जाने पर ब्राउज़र फ्रेम रेट धीमा कर देता है)।
     </div>
 </div>
 
-<video id="hiddenVideo" muted playsinline></video>
+<video id="previewVideo" muted playsinline crossorigin="anonymous"></video>
 
 <script>
-const dropZone = document.getElementById('dropZone');
-const videoInput = document.getElementById('videoInput');
-const startBtn = document.getElementById('startBtn');
-const cancelBtn = document.getElementById('cancelBtn');
-const progressBox = document.getElementById('progressBox');
-const progressFill = document.getElementById('progressFill');
-const progTitle = document.getElementById('progTitle');
-const progPercent = document.getElementById('progPercent');
-const progFile = document.getElementById('progFile');
-const progTime = document.getElementById('progTime');
-const progBatch = document.getElementById('progBatch');
-const statusEl = document.getElementById('status');
-const outputList = document.getElementById('outputList');
-const hiddenVideo = document.getElementById('hiddenVideo');
+const $ = id => document.getElementById(id);
+
+const dropZone = $('dropZone');
+const videoInput = $('videoInput');
+const folderInput = $('folderInput');
+const startBtn = $('startBtn');
+const cancelBtn = $('cancelBtn');
+const progressBox = $('progressBox');
+const progressFill = $('progressFill');
+const progTitle = $('progTitle');
+const progPercent = $('progPercent');
+const progFile = $('progFile');
+const progTime = $('progTime');
+const progBatch = $('progBatch');
+const statusEl = $('status');
+const outputList = $('outputList');
+const previewBox = $('previewBox');
+const previewSelect = $('previewSelect');
+const previewVideo = $('previewVideo');
+const prevBefore = $('prevBefore');
+const prevAfter = $('prevAfter');
+const scrub = $('scrub');
+const scrubTime = $('scrubTime');
 
 let selectedVideos = [];
 let cancelRequested = false;
+let previewUrl = null;
+let previewTimer = null;
+
+// Sync slider labels
+[
+    ['areaW', 'wVal', '%'],
+    ['areaH', 'hVal', '%'],
+    ['sens', 'sVal', ''],
+    ['expand', 'eVal', 'px']
+].forEach(([id, lbl, suf]) => {
+    $(id).addEventListener('input', () => {
+        $(lbl).textContent = $(id).value + suf;
+        schedulePreviewDraw();
+    });
+});
+$('pos').addEventListener('change', schedulePreviewDraw);
+$('mode').addEventListener('change', schedulePreviewDraw);
+previewSelect.addEventListener('change', loadPreviewVideo);
+
+scrub.addEventListener('input', () => {
+    if (!previewVideo.duration) return;
+    const t = (parseFloat(scrub.value) / 100) * previewVideo.duration;
+    scrubTime.textContent = formatTime(t);
+    previewVideo.currentTime = t;
+});
+previewVideo.addEventListener('seeked', drawPreviewFrame);
 
 function formatTime(sec) {
     if (!isFinite(sec) || sec < 0) return "00:00";
     const s = Math.floor(sec);
-    const mins = Math.floor(s / 60);
-    const rem = s % 60;
-    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+    return `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function getSettings() {
+    return {
+        areaW: parseFloat($('areaW').value) / 100,
+        areaH: parseFloat($('areaH').value) / 100,
+        sens: parseInt($('sens').value, 10),
+        expand: parseInt($('expand').value, 10),
+        pos: $('pos').value,
+        mode: $('mode').value,
+        fps: parseInt($('fps').value, 10),
+        keepAudio: $('keepAudio').value === 'yes'
+    };
+}
+
+function getBestMimeType() {
+    if (typeof MediaRecorder === 'undefined' || !MediaRecorder.isTypeSupported) return null;
+    const candidates = [
+        { mime: 'video/mp4;codecs=avc1.42E01E,mp4a.40.2', ext: 'mp4' },
+        { mime: 'video/mp4;codecs=avc1,mp4a.40.2', ext: 'mp4' },
+        { mime: 'video/mp4;codecs=avc1', ext: 'mp4' },
+        { mime: 'video/mp4', ext: 'mp4' },
+        { mime: 'video/webm;codecs=vp9,opus', ext: 'webm' },
+        { mime: 'video/webm;codecs=vp8,opus', ext: 'webm' },
+        { mime: 'video/webm', ext: 'webm' }
+    ];
+    for (const c of candidates) {
+        if (MediaRecorder.isTypeSupported(c.mime)) return c;
+    }
+    return null;
+}
+
+$('selectFilesBtn').onclick = e => { e.stopPropagation(); videoInput.click(); };
+$('selectFolderBtn').onclick = e => { e.stopPropagation(); folderInput.click(); };
+dropZone.onclick = () => videoInput.click();
+
+['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => window.addEventListener(ev, e => e.preventDefault()));
+dropZone.addEventListener('dragover', () => dropZone.classList.add('dragover'));
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => {
+    dropZone.classList.remove('dragover');
+    const files = Array.from(e.dataTransfer.files || []).filter(f =>
+        (f.type && f.type.startsWith('video/')) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name)
+    );
+    setVideos(files);
+});
+
+videoInput.onchange = e => { setVideos(Array.from(e.target.files || [])); e.target.value = ''; };
+folderInput.onchange = e => {
+    const files = Array.from(e.target.files || []).filter(f =>
+        (f.type && f.type.startsWith('video/')) || /\.(mp4|mov|webm|mkv|m4v)$/i.test(f.name)
+    );
+    setVideos(files);
+    e.target.value = '';
+};
+
+function setVideos(files) {
+    selectedVideos = files;
+    outputList.innerHTML = '';
+    progressBox.style.display = 'none';
+
+    if (!selectedVideos.length) {
+        statusEl.textContent = "कोई वैध वीडियो फ़ाइल नहीं मिली।";
+        startBtn.disabled = true;
+        previewBox.style.display = 'none';
+        return;
+    }
+
+    previewSelect.innerHTML = '';
+    selectedVideos.slice(0, 50).forEach((f, i) => {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = `${i + 1}. ${f.name}`;
+        previewSelect.appendChild(opt);
+    });
+
+    previewBox.style.display = 'block';
+    statusEl.textContent = `${selectedVideos.length} वीडियो चुने गए हैं। पहले लाइव प्रीव्यू चेक करें।`;
+    startBtn.disabled = false;
+    loadPreviewVideo();
+}
+
+function loadPreviewVideo() {
+    if (!selectedVideos.length) return;
+    if (previewUrl) URL.revokeObjectURL(previewUrl);
+    const idx = parseInt(previewSelect.value, 10) || 0;
+    previewUrl = URL.createObjectURL(selectedVideos[idx]);
+    previewVideo.src = previewUrl;
+    previewVideo.onloadedmetadata = () => {
+        const targetTime = Math.min(1, previewVideo.duration * 0.1 || 0);
+        scrub.value = previewVideo.duration ? (targetTime / previewVideo.duration) * 100 : 0;
+        scrubTime.textContent = formatTime(targetTime);
+        previewVideo.currentTime = targetTime;
+    };
+}
+
+function schedulePreviewDraw() {
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(drawPreviewFrame, 60);
+}
+
+function drawPreviewFrame() {
+    if (!previewVideo.videoWidth) return;
+    const cfg = getSettings();
+    const w = previewVideo.videoWidth;
+    const h = previewVideo.videoHeight;
+    const roi = computeROI(w, h, cfg);
+
+    prevBefore.width = roi.w;
+    prevBefore.height = roi.h;
+    prevBefore.getContext('2d').drawImage(previewVideo, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+
+    prevAfter.width = roi.w;
+    prevAfter.height = roi.h;
+    const aCtx = prevAfter.getContext('2d', { willReadFrequently: true });
+    aCtx.drawImage(previewVideo, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+    const imgData = aCtx.getImageData(0, 0, roi.w, roi.h);
+    inpaintCorner(imgData, roi, cfg);
+    aCtx.putImageData(imgData, 0, 0);
+}
+
+function computeROI(imgW, imgH, cfg) {
+    const targetW = Math.max(24, Math.round(imgW * cfg.areaW));
+    const targetH = Math.max(24, Math.round(imgH * cfg.areaH));
+    const pad = Math.min(18, Math.max(8, Math.round(Math.min(targetW, targetH) * 0.12)));
+
+    let x = 0, y = 0, w = targetW, h = targetH;
+    let padLeft = 0, padRight = 0, padTop = 0, padBottom = 0;
+
+    if (cfg.pos === 'br') {
+        padLeft = Math.min(pad, imgW - targetW);
+        padTop = Math.min(pad, imgH - targetH);
+        w = targetW + padLeft; h = targetH + padTop;
+        x = imgW - w; y = imgH - h;
+    } else if (cfg.pos === 'bl') {
+        padRight = Math.min(pad, imgW - targetW);
+        padTop = Math.min(pad, imgH - targetH);
+        w = targetW + padRight; h = targetH + padTop;
+        x = 0; y = imgH - h;
+    } else if (cfg.pos === 'tr') {
+        padLeft = Math.min(pad, imgW - targetW);
+        padBottom = Math.min(pad, imgH - targetH);
+        w = targetW + padLeft; h = targetH + padBottom;
+        x = imgW - w; y = 0;
+    } else {
+        padRight = Math.min(pad, imgW - targetW);
+        padBottom = Math.min(pad, imgH - targetH);
+        w = targetW + padRight; h = targetH + padBottom;
+        x = 0; y = 0;
+    }
+    return { x, y, w, h, padLeft, padRight, padTop, padBottom };
+}
+
+// High-Speed Video Inpainting (Local Contrast + Onion-Peel + Gauss-Seidel Smoothing)
+function inpaintCorner(imgData, roi, cfg) {
+    const d = imgData.data;
+    const W = roi.w;
+    const H = roi.h;
+    const total = W * H;
+
+    const minX = roi.padLeft;
+    const maxX = W - roi.padRight;
+    const minY = roi.padTop;
+    const maxY = H - roi.padBottom;
+
+    const mask = new Uint8Array(total);
+
+    if (cfg.mode === 'box') {
+        for (let y = minY; y < maxY; y++) {
+            const row = y * W;
+            for (let x = minX; x < maxX; x++) mask[row + x] = 1;
+        }
+    } else {
+        const satW = W + 1;
+        const sat = new Float64Array(satW * (H + 1));
+        const lumArr = new Float32Array(total);
+
+        for (let y = 0; y < H; y++) {
+            let rowSum = 0;
+            const yOff = y * W;
+            const satRow = (y + 1) * satW;
+            const satPrev = y * satW;
+            for (let x = 0; x < W; x++) {
+                const idx = (yOff + x) * 4;
+                const lum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
+                lumArr[yOff + x] = lum;
+                rowSum += lum;
+                sat[satRow + x + 1] = sat[satPrev + x + 1] + rowSum;
+            }
+        }
+
+        const radius = Math.max(8, Math.min(24, Math.round(Math.min(W, H) * 0.15)));
+        const diffThresh = cfg.sens <= 100
+            ? (55 - (cfg.sens - 10) * 0.52)
+            : Math.max(1.2, 8.2 - (cfg.sens - 100) * 0.07);
+
+        const brightThresh = Math.max(105, 248 - cfg.sens * 0.72);
+        const darkThresh = Math.min(150, 12 + cfg.sens * 0.72);
+        const minLightLum = Math.max(35, 115 - cfg.sens * 0.42);
+        const maxDarkLum = Math.min(220, 140 + cfg.sens * 0.42);
+        const faintBoost = cfg.sens > 100 ? Math.max(1.5, 6 - (cfg.sens - 100) * 0.045) : 6;
+
+        for (let y = minY; y < maxY; y++) {
+            const y1 = Math.max(0, y - radius);
+            const y2 = Math.min(H - 1, y + radius);
+            const r1 = y1 * satW;
+            const r2 = (y2 + 1) * satW;
+            const row = y * W;
+
+            for (let x = minX; x < maxX; x++) {
+                const x1 = Math.max(0, x - radius);
+                const x2 = Math.min(W - 1, x + radius);
+                const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+                const localBg = (sat[r2 + x2 + 1] - sat[r1 + x2 + 1] - sat[r2 + x1] + sat[r1 + x1]) / area;
+
+                const i = row + x;
+                const lum = lumArr[i];
+                const idx = i * 4;
+                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+                const maxC = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                const minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
+                const satVal = maxC === 0 ? 0 : (maxC - minC) / maxC;
+
+                if (cfg.mode === 'light') {
+                    if ((lum - localBg > diffThresh && lum > minLightLum) || (lum > brightThresh && satVal < 0.35 && lum - localBg > faintBoost)) {
+                        mask[i] = 1;
+                    }
+                } else if (cfg.mode === 'dark') {
+                    if ((localBg - lum > diffThresh && lum < maxDarkLum) || (lum < darkThresh && satVal < 0.35 && localBg - lum > faintBoost)) {
+                        mask[i] = 1;
+                    }
+                } else {
+                    if (Math.abs(lum - localBg) > diffThresh) mask[i] = 1;
+                }
+            }
+        }
+
+        const temp = new Uint8Array(total);
+        for (let p = 0; p < cfg.expand; p++) {
+            temp.set(mask);
+            for (let y = minY; y < maxY; y++) {
+                const row = y * W;
+                for (let x = minX; x < maxX; x++) {
+                    const i = row + x;
+                    if (temp[i] === 1) continue;
+                    if (
+                        (x > 0 && temp[i - 1]) ||
+                        (x < W - 1 && temp[i + 1]) ||
+                        (y > 0 && temp[i - W]) ||
+                        (y < H - 1 && temp[i + W])
+                    ) {
+                        mask[i] = 1;
+                    }
+                }
+            }
+        }
+    }
+
+    const maskedIndices = [];
+    for (let i = 0; i < total; i++) {
+        if (mask[i] === 1) maskedIndices.push(i);
+    }
+    if (!maskedIndices.length) return;
+
+    const unfilled = new Uint8Array(mask);
+    let active = maskedIndices.slice();
+    const maxLoops = W + H + 30;
+
+    for (let step = 0; step < maxLoops && active.length > 0; step++) {
+        const toFill = [];
+        const nextActive = [];
+
+        for (let k = 0; k < active.length; k++) {
+            const i = active[k];
+            const y = (i / W) | 0;
+            const x = i - y * W;
+            let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+
+            for (let dy = -1; dy <= 1; dy++) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= H) continue;
+                const nRow = ny * W;
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (!dx && !dy) continue;
+                    const nx = x + dx;
+                    if (nx < 0 || nx >= W) continue;
+                    const ni = nRow + nx;
+                    if (unfilled[ni] === 0) {
+                        const weight = (!dx || !dy) ? 1.0 : 0.707;
+                        const nIdx = ni * 4;
+                        rSum += d[nIdx] * weight;
+                        gSum += d[nIdx + 1] * weight;
+                        bSum += d[nIdx + 2] * weight;
+                        wSum += weight;
+                    }
+                }
+            }
+
+            if (wSum > 0) toFill.push(i, rSum / wSum, gSum / wSum, bSum / wSum);
+            else nextActive.push(i);
+        }
+
+        if (!toFill.length) break;
+        for (let j = 0; j < toFill.length; j += 4) {
+            const i = toFill[j];
+            const idx = i * 4;
+            d[idx] = toFill[j + 1];
+            d[idx + 1] = toFill[j + 2];
+            d[idx + 2] = toFill[j + 3];
+            unfilled[i] = 0;
+        }
+        active = nextActive;
+    }
+
+    // Fast Gauss-Seidel smoothing (tuned for video framerate)
+    const smoothPasses = Math.min(14, Math.max(6, Math.round(Math.sqrt(maskedIndices.length) * 0.15)));
+    for (let s = 0; s < smoothPasses; s++) {
+        for (let k = 0; k < maskedIndices.length; k++) {
+            const i = maskedIndices[k];
+            const y = (i / W) | 0;
+            const x = i - y * W;
+            let r = 0, g = 0, b = 0, c = 0;
+            if (x > 0) { const n = (i - 1) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+            if (x < W - 1) { const n = (i + 1) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+            if (y > 0) { const n = (i - W) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+            if (y < H - 1) { const n = (i + W) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+            if (c > 0) {
+                const idx = i * 4;
+                d[idx] = r / c; d[idx + 1] = g / c; d[idx + 2] = b / c;
+            }
+        }
+    }
 }
 
 function updateProgress({ percent, title, fileName, currentSec, totalSec, batchIndex, batchTotal }) {
@@ -123,64 +790,16 @@ function updateProgress({ percent, title, fileName, currentSec, totalSec, batchI
     }
 }
 
-function getBestMp4MimeType() {
-    const candidates = [
-        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
-        'video/mp4;codecs=avc1',
-        'video/mp4'
-    ];
-    if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
-        for (const mime of candidates) {
-            if (MediaRecorder.isTypeSupported(mime)) return mime;
-        }
-    }
-    return '';
-}
-
-dropZone.addEventListener('click', () => videoInput.click());
-
-['dragenter', 'dragover', 'dragleave', 'drop'].forEach(ev => {
-    window.addEventListener(ev, e => e.preventDefault());
-});
-
-dropZone.addEventListener('dragover', () => dropZone.classList.add('dragover'));
-dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
-dropZone.addEventListener('drop', (e) => {
-    dropZone.classList.remove('dragover');
-    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('video/') || /\.mp4$/i.test(f.name));
-    setVideos(files);
-});
-
-videoInput.addEventListener('change', (e) => {
-    const files = Array.from(e.target.files || []);
-    e.target.value = '';
-    setVideos(files);
-});
-
-function setVideos(files) {
-    selectedVideos = files;
-    outputList.innerHTML = '';
-    statusEl.textContent = '';
-    progressBox.style.display = 'none';
-    if (selectedVideos.length > 0) {
-        statusEl.textContent = `${selectedVideos.length} वीडियो चुने गए हैं।`;
-        startBtn.disabled = false;
-    } else {
-        statusEl.textContent = "कोई वैध वीडियो फ़ाइल नहीं मिली।";
-        startBtn.disabled = true;
-    }
-}
-
-cancelBtn.addEventListener('click', () => {
+cancelBtn.onclick = () => {
     cancelRequested = true;
     cancelBtn.disabled = true;
     progTitle.textContent = "रोका जा रहा है...";
-});
+};
 
-startBtn.addEventListener('click', async () => {
-    const mp4Mime = getBestMp4MimeType();
-    if (!mp4Mime) {
-        statusEl.textContent = "⚠️ आपका ब्राउज़र MediaRecorder में MP4 कोडिंग सपोर्ट नहीं कर रहा है।";
+startBtn.onclick = async () => {
+    const codec = getBestMimeType();
+    if (!codec) {
+        statusEl.textContent = "⚠️ आपका ब्राउज़र वीडियो रिकॉर्डिंग (MediaRecorder) सपोर्ट नहीं करता।";
         return;
     }
 
@@ -191,9 +810,7 @@ startBtn.addEventListener('click', async () => {
     outputList.innerHTML = '';
     statusEl.textContent = '';
 
-    const areaPercent = Math.min(0.4, Math.max(0.02, (parseFloat(document.getElementById('areaSize').value) || 14) / 100));
-    const threshold = parseInt(document.getElementById('thresh').value, 10) || 180;
-    const pos = document.getElementById('pos').value;
+    const cfg = getSettings();
     const totalCount = selectedVideos.length;
 
     for (let i = 0; i < totalCount; i++) {
@@ -202,7 +819,7 @@ startBtn.addEventListener('click', async () => {
 
         updateProgress({
             percent: (i / totalCount) * 100,
-            title: "MP4 प्रोसेस हो रहा है...",
+            title: `प्रोसेस हो रहा है (${codec.ext.toUpperCase()})...`,
             fileName: file.name,
             currentSec: 0,
             totalSec: 0,
@@ -211,11 +828,11 @@ startBtn.addEventListener('click', async () => {
         });
 
         try {
-            const cleanBlob = await processSingleVideoMp4(file, mp4Mime, areaPercent, threshold, pos, (videoPct, curSec, durSec) => {
+            const cleanBlob = await processSingleVideo(file, codec, cfg, (videoPct, curSec, durSec) => {
                 const overallPct = ((i + videoPct / 100) / totalCount) * 100;
                 updateProgress({
                     percent: overallPct,
-                    title: `प्रोसेस जारी है (${videoPct}% इस वीडियो का)`,
+                    title: `प्रोसेस जारी है (${Math.round(videoPct)}%)`,
                     fileName: file.name,
                     currentSec: curSec,
                     totalSec: durSec,
@@ -228,19 +845,22 @@ startBtn.addEventListener('click', async () => {
 
             const url = URL.createObjectURL(cleanBlob);
             const baseName = file.name.replace(/\.[^/.]+$/, '');
+            const outName = `${baseName}_clean.${codec.ext}`;
+            const sizeMB = (cleanBlob.size / (1024 * 1024)).toFixed(2);
 
             const row = document.createElement('div');
             row.className = 'row';
 
-            const nameSpan = document.createElement('span');
-            nameSpan.textContent = `${baseName}_clean.mp4`;
+            const info = document.createElement('div');
+            info.className = 'row-info';
+            info.innerHTML = `<span class="row-name">${outName}</span><span class="row-meta">${codec.ext.toUpperCase()} • ${sizeMB} MB</span>`;
 
             const dlLink = document.createElement('a');
             dlLink.href = url;
-            dlLink.download = `${baseName}_clean.mp4`;
-            dlLink.textContent = 'Download MP4';
+            dlLink.download = outName;
+            dlLink.textContent = `Download ${codec.ext.toUpperCase()}`;
 
-            row.appendChild(nameSpan);
+            row.appendChild(info);
             row.appendChild(dlLink);
             outputList.appendChild(row);
         } catch (err) {
@@ -255,170 +875,129 @@ startBtn.addEventListener('click', async () => {
         progTitle.textContent = "प्रोसेस रद्द किया गया";
         statusEl.textContent = "⚠️ प्रोसेसिंग बीच में रोक दी गई।";
     } else {
-        updateProgress({
-            percent: 100,
-            title: "पूरा हुआ!",
-            batchIndex: totalCount,
-            batchTotal: totalCount
-        });
-        statusEl.textContent = "✅ सभी वीडियो MP4 में प्रोसेस हो गए!";
+        updateProgress({ percent: 100, title: "पूरा हुआ!", batchIndex: totalCount, batchTotal: totalCount });
+        statusEl.textContent = `✅ सभी वीडियो (${codec.ext.toUpperCase()}) में प्रोसेस हो गए!`;
     }
-});
+};
 
-function cleanCornerOnContext(ctx, w, h, areaPercent, threshold, pos) {
-    const roiW = Math.min(w, Math.max(30, Math.floor(w * areaPercent)));
-    const roiH = Math.min(h, Math.max(30, Math.floor(h * areaPercent)));
-    let startX = 0, startY = 0;
-
-    if (pos === 'br') { startX = w - roiW; startY = h - roiH; }
-    else if (pos === 'bl') { startX = 0; startY = h - roiH; }
-    else if (pos === 'tr') { startX = w - roiW; startY = 0; }
-
-    const imgData = ctx.getImageData(startX, startY, roiW, roiH);
-    const d = imgData.data;
-    const total = roiW * roiH;
-    const mask = new Uint8Array(total);
-
-    let avgLum = 0;
-    for (let i = 0; i < total; i++) {
-        const idx = i * 4;
-        avgLum += (d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114);
-    }
-    avgLum /= total;
-
-    for (let y = 1; y < roiH - 1; y++) {
-        for (let x = 1; x < roiW - 1; x++) {
-            const i = y * roiW + x;
-            const idx = i * 4;
-            const lum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
-            if (lum > threshold || (lum - avgLum > 42 && lum > 135)) {
-                mask[i] = 1;
-            }
-        }
-    }
-
-    for (let pass = 0; pass < 2; pass++) {
-        const next = new Uint8Array(mask);
-        for (let y = 1; y < roiH - 1; y++) {
-            for (let x = 1; x < roiW - 1; x++) {
-                const i = y * roiW + x;
-                if (mask[i] === 1) {
-                    let r = 0, g = 0, b = 0, cnt = 0;
-                    for (let dy = -1; dy <= 1; dy++) {
-                        for (let dx = -1; dx <= 1; dx++) {
-                            if (!dx && !dy) continue;
-                            const ni = (y + dy) * roiW + (x + dx);
-                            if (mask[ni] === 0) {
-                                const nIdx = ni * 4;
-                                r += d[nIdx]; g += d[nIdx + 1]; b += d[nIdx + 2];
-                                cnt++;
-                            }
-                        }
-                    }
-                    if (cnt >= 2) {
-                        const idx = i * 4;
-                        d[idx] = r / cnt;
-                        d[idx + 1] = g / cnt;
-                        d[idx + 2] = b / cnt;
-                        next[i] = 0;
-                    }
-                }
-            }
-        }
-        mask.set(next);
-    }
-
-    ctx.putImageData(imgData, startX, startY);
-}
-
-function processSingleVideoMp4(file, mimeType, areaPercent, threshold, pos, onProgress) {
+function processSingleVideo(file, codec, cfg, onProgress) {
     return new Promise((resolve, reject) => {
+        const vid = document.createElement('video');
+        vid.playsInline = true;
+        vid.crossOrigin = 'anonymous';
+        vid.muted = !cfg.keepAudio;
         const srcUrl = URL.createObjectURL(file);
-        hiddenVideo.src = srcUrl;
+        vid.src = srcUrl;
 
         let recorder = null;
+        let audioCtx = null;
+        let active = true;
 
         function cleanup(stopRec = true) {
+            active = false;
+            try { vid.pause(); } catch (_) {}
             URL.revokeObjectURL(srcUrl);
             if (stopRec && recorder && recorder.state !== 'inactive') {
                 try { recorder.stop(); } catch (_) {}
             }
+            if (audioCtx && audioCtx.state !== 'closed') {
+                try { audioCtx.close(); } catch (_) {}
+            }
         }
 
-        hiddenVideo.onloadedmetadata = () => {
-            const w = hiddenVideo.videoWidth || 1280;
-            const h = hiddenVideo.videoHeight || 720;
-            const duration = hiddenVideo.duration || 0;
+        vid.onloadedmetadata = async () => {
+            const w = vid.videoWidth || 1280;
+            const h = vid.videoHeight || 720;
+            const duration = vid.duration || 0;
 
             const canvas = document.createElement('canvas');
             canvas.width = w;
             canvas.height = h;
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
+            const roi = computeROI(w, h, cfg);
 
-            const stream = canvas.captureStream(30);
+            const videoStream = canvas.captureStream(cfg.fps);
+            const combinedTracks = [...videoStream.getVideoTracks()];
+
+            // Capture original audio silently via Web Audio API
+            if (cfg.keepAudio) {
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    audioCtx = new AudioCtx();
+                    if (audioCtx.state === 'suspended') await audioCtx.resume();
+                    const source = audioCtx.createMediaElementSource(vid);
+                    const dest = audioCtx.createMediaStreamDestination();
+                    source.connect(dest); // Not connected to speakers, so silent playback!
+                    dest.stream.getAudioTracks().forEach(t => combinedTracks.push(t));
+                } catch (_) {
+                    vid.muted = true;
+                }
+            }
+
+            const finalStream = new MediaStream(combinedTracks);
             const pixels = w * h;
-            const highBitrate = pixels >= 1920 * 1080 ? 20000000 : pixels >= 1280 * 720 ? 12000000 : 8000000;
+            const bitrate = pixels >= 1920 * 1080 ? 18000000 : pixels >= 1280 * 720 ? 10000000 : 6000000;
 
             try {
-                recorder = new MediaRecorder(stream, {
-                    mimeType,
-                    videoBitsPerSecond: highBitrate
+                recorder = new MediaRecorder(finalStream, {
+                    mimeType: codec.mime,
+                    videoBitsPerSecond: bitrate,
+                    audioBitsPerSecond: 192000
                 });
             } catch (_) {
-                recorder = new MediaRecorder(stream, { mimeType });
+                recorder = new MediaRecorder(finalStream, { mimeType: codec.mime });
             }
 
             const chunks = [];
-            recorder.ondataavailable = (e) => {
-                if (e.data && e.data.size > 0) chunks.push(e.data);
-            };
-
+            recorder.ondataavailable = e => { if (e.data && e.data.size > 0) chunks.push(e.data); };
             recorder.onstop = () => {
-                URL.revokeObjectURL(srcUrl);
-                if (cancelRequested) {
-                    resolve(null);
-                } else {
-                    resolve(new Blob(chunks, { type: 'video/mp4' }));
-                }
+                cleanup(false);
+                resolve(cancelRequested ? null : new Blob(chunks, { type: codec.mime.split(';')[0] }));
             };
 
-            let active = true;
-            function drawFrame() {
+            function processFrame() {
                 if (!active) return;
                 if (cancelRequested) {
-                    active = false;
-                    hiddenVideo.pause();
                     cleanup(true);
                     return;
                 }
-                if (!hiddenVideo.paused && !hiddenVideo.ended) {
-                    ctx.drawImage(hiddenVideo, 0, 0, w, h);
-                    cleanCornerOnContext(ctx, w, h, areaPercent, threshold, pos);
+                if (!vid.paused && !vid.ended) {
+                    ctx.drawImage(vid, 0, 0, w, h);
+                    const imgData = ctx.getImageData(roi.x, roi.y, roi.w, roi.h);
+                    inpaintCorner(imgData, roi, cfg);
+                    ctx.putImageData(imgData, roi.x, roi.y);
 
-                    const cur = hiddenVideo.currentTime || 0;
+                    const cur = vid.currentTime || 0;
                     const pct = duration > 0 ? Math.min(99, (cur / duration) * 100) : 0;
                     if (onProgress) onProgress(pct, cur, duration);
                 }
-                requestAnimationFrame(drawFrame);
+                if (typeof vid.requestVideoFrameCallback === 'function') {
+                    vid.requestVideoFrameCallback(processFrame);
+                } else {
+                    requestAnimationFrame(processFrame);
+                }
             }
 
-            hiddenVideo.onended = () => {
+            vid.onended = () => {
                 active = false;
                 if (onProgress) onProgress(100, duration, duration);
                 if (recorder && recorder.state !== 'inactive') recorder.stop();
             };
 
-            recorder.start();
-            hiddenVideo.play().then(() => {
-                drawFrame();
+            recorder.start(500);
+            vid.play().then(() => {
+                if (typeof vid.requestVideoFrameCallback === 'function') {
+                    vid.requestVideoFrameCallback(processFrame);
+                } else {
+                    requestAnimationFrame(processFrame);
+                }
             }).catch(err => {
-                active = false;
                 cleanup(true);
                 reject(err);
             });
         };
 
-        hiddenVideo.onerror = () => {
+        vid.onerror = () => {
             cleanup(false);
             reject(new Error('वीडियो लोड नहीं हो सका'));
         };
