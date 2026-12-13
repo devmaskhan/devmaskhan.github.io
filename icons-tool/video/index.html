@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batch Video Watermark Remover</title>
+    <title>Corner Video Watermark Remover (High Quality MP4)</title>
     <style>
         body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
         .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
@@ -13,6 +13,15 @@
         input[type="number"], select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
         button.action-btn { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
         button.action-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
+        button.cancel-btn { background: #ff5252; color: #fff; font-weight: bold; border: none; padding: 12px 18px; font-size: 15px; border-radius: 5px; cursor: pointer; display: none; }
+
+        .progress-box { background: #1e1e2e; border: 1px solid #3c3c56; border-radius: 8px; padding: 15px; margin: 15px 0; text-align: left; display: none; }
+        .progress-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 8px; font-size: 15px; font-weight: bold; color: #00d2ff; }
+        .progress-track { width: 100%; height: 18px; background: #141420; border-radius: 999px; overflow: hidden; border: 1px solid #35354c; }
+        .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #00d2ff, #00e676); transition: width 0.15s ease; }
+        .progress-meta { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 10px; margin-top: 8px; font-size: 13px; color: #bbb; }
+
+        .note { background: #232334; border-left: 4px solid #ffb300; padding: 10px 14px; border-radius: 6px; font-size: 13px; color: #ddd; text-align: left; margin-top: 12px; }
         .list { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; text-align: left; }
         .row { background: #1e1e2e; padding: 12px 15px; border-radius: 6px; display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
         .row a { background: #00e676; color: #000; text-decoration: none; font-weight: bold; padding: 8px 14px; border-radius: 5px; font-size: 14px; }
@@ -22,10 +31,10 @@
 <body>
 
 <div class="box">
-    <h2>🎬 Batch Video Watermark Remover</h2>
+    <h2>🎬 Corner Video Watermark Remover (MP4)</h2>
     <div class="drop-zone" id="dropZone">
-        📁 यहाँ क्लिक करें या वीडियो फ़ाइलें ड्रैग करें (MP4, WebM, MOV)
-        <input type="file" id="videoInput" accept="video/*" multiple style="position:fixed;left:-9999px;opacity:0;">
+        📁 यहाँ क्लिक करें या MP4 वीडियो फ़ाइलें ड्रैग करें
+        <input type="file" id="videoInput" accept="video/mp4,video/*" multiple style="position:fixed;left:-9999px;opacity:0;">
     </div>
 
     <div class="bar">
@@ -43,11 +52,31 @@
                 <option value="tl">Top-Left</option>
             </select>
         </label>
-        <button class="action-btn" id="startBtn" disabled>Process Videos</button>
+        <button class="action-btn" id="startBtn" disabled>Process MP4</button>
+        <button class="cancel-btn" id="cancelBtn">Cancel</button>
     </div>
 
-    <div id="status" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
+    <div class="progress-box" id="progressBox">
+        <div class="progress-header">
+            <span id="progTitle">तैयारी हो रही है...</span>
+            <span id="progPercent">0%</span>
+        </div>
+        <div class="progress-track">
+            <div class="progress-fill" id="progressFill"></div>
+        </div>
+        <div class="progress-meta">
+            <span id="progFile">फ़ाइल: -</span>
+            <span id="progTime">समय: 00:00 / 00:00</span>
+            <span id="progBatch">कुल वीडियो: 0 / 0</span>
+        </div>
+    </div>
+
+    <div id="status" style="color:#00e676; font-weight:bold; margin:10px 0;"></div>
     <div class="list" id="outputList"></div>
+
+    <div class="note">
+        <strong>ज़रूरी बात:</strong> ब्राउज़र में वीडियो को पिक्सल-लेवल पर एडिट करके दोबारा रिकॉर्ड करने पर <strong>100% mathematically lossless</strong> आउटपुट नहीं बन सकता; यहाँ हाई-बिटरेट और MP4 (`video/mp4`) कोडेक (जहाँ ब्राउज़र सपोर्ट करे) का उपयोग किया गया है। यदि आपको <strong>बिल्कुल 0% लॉस</strong> चाहिए, तो इसके लिए <strong>FFmpeg</strong> (जैसे FFmpeg.wasm या लोकल FFmpeg) का उपयोग करना सबसे सही रहता है।
+    </div>
 </div>
 
 <video id="hiddenVideo" muted playsinline></video>
@@ -56,11 +85,57 @@
 const dropZone = document.getElementById('dropZone');
 const videoInput = document.getElementById('videoInput');
 const startBtn = document.getElementById('startBtn');
+const cancelBtn = document.getElementById('cancelBtn');
+const progressBox = document.getElementById('progressBox');
+const progressFill = document.getElementById('progressFill');
+const progTitle = document.getElementById('progTitle');
+const progPercent = document.getElementById('progPercent');
+const progFile = document.getElementById('progFile');
+const progTime = document.getElementById('progTime');
+const progBatch = document.getElementById('progBatch');
 const statusEl = document.getElementById('status');
 const outputList = document.getElementById('outputList');
 const hiddenVideo = document.getElementById('hiddenVideo');
 
 let selectedVideos = [];
+let cancelRequested = false;
+
+function formatTime(sec) {
+    if (!isFinite(sec) || sec < 0) return "00:00";
+    const s = Math.floor(sec);
+    const mins = Math.floor(s / 60);
+    const rem = s % 60;
+    return `${String(mins).padStart(2, '0')}:${String(rem).padStart(2, '0')}`;
+}
+
+function updateProgress({ percent, title, fileName, currentSec, totalSec, batchIndex, batchTotal }) {
+    progressBox.style.display = 'block';
+    const clamped = Math.max(0, Math.min(100, Math.round(percent)));
+    progressFill.style.width = `${clamped}%`;
+    progPercent.textContent = `${clamped}%`;
+    if (title) progTitle.textContent = title;
+    if (fileName) progFile.textContent = `फ़ाइल: ${fileName}`;
+    if (currentSec !== undefined && totalSec !== undefined) {
+        progTime.textContent = `समय: ${formatTime(currentSec)} / ${formatTime(totalSec)}`;
+    }
+    if (batchIndex !== undefined && batchTotal !== undefined) {
+        progBatch.textContent = `कुल वीडियो: ${batchIndex} / ${batchTotal}`;
+    }
+}
+
+function getBestMp4MimeType() {
+    const candidates = [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4;codecs=avc1',
+        'video/mp4'
+    ];
+    if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+        for (const mime of candidates) {
+            if (MediaRecorder.isTypeSupported(mime)) return mime;
+        }
+    }
+    return '';
+}
 
 dropZone.addEventListener('click', () => videoInput.click());
 
@@ -72,7 +147,7 @@ dropZone.addEventListener('dragover', () => dropZone.classList.add('dragover'));
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
 dropZone.addEventListener('drop', (e) => {
     dropZone.classList.remove('dragover');
-    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('video/'));
+    const files = Array.from(e.dataTransfer.files || []).filter(f => f.type.startsWith('video/') || /\.mp4$/i.test(f.name));
     setVideos(files);
 });
 
@@ -85,28 +160,72 @@ videoInput.addEventListener('change', (e) => {
 function setVideos(files) {
     selectedVideos = files;
     outputList.innerHTML = '';
+    statusEl.textContent = '';
+    progressBox.style.display = 'none';
     if (selectedVideos.length > 0) {
-        statusEl.innerText = `${selectedVideos.length} वीडियो चुने गए हैं।`;
+        statusEl.textContent = `${selectedVideos.length} वीडियो चुने गए हैं।`;
         startBtn.disabled = false;
     } else {
-        statusEl.innerText = "कोई वैध वीडियो फ़ाइल नहीं मिली।";
+        statusEl.textContent = "कोई वैध वीडियो फ़ाइल नहीं मिली।";
         startBtn.disabled = true;
     }
 }
 
+cancelBtn.addEventListener('click', () => {
+    cancelRequested = true;
+    cancelBtn.disabled = true;
+    progTitle.textContent = "रोका जा रहा है...";
+});
+
 startBtn.addEventListener('click', async () => {
+    const mp4Mime = getBestMp4MimeType();
+    if (!mp4Mime) {
+        statusEl.textContent = "⚠️ आपका ब्राउज़र MediaRecorder में MP4 कोडिंग सपोर्ट नहीं कर रहा है।";
+        return;
+    }
+
     startBtn.disabled = true;
+    cancelBtn.disabled = false;
+    cancelBtn.style.display = 'inline-block';
+    cancelRequested = false;
     outputList.innerHTML = '';
+    statusEl.textContent = '';
 
     const areaPercent = Math.min(0.4, Math.max(0.02, (parseFloat(document.getElementById('areaSize').value) || 14) / 100));
     const threshold = parseInt(document.getElementById('thresh').value, 10) || 180;
     const pos = document.getElementById('pos').value;
+    const totalCount = selectedVideos.length;
 
-    for (let i = 0; i < selectedVideos.length; i++) {
+    for (let i = 0; i < totalCount; i++) {
+        if (cancelRequested) break;
         const file = selectedVideos[i];
-        statusEl.innerText = `प्रोसेस हो रहा है (${i + 1}/${selectedVideos.length}): ${file.name}`;
+
+        updateProgress({
+            percent: (i / totalCount) * 100,
+            title: "MP4 प्रोसेस हो रहा है...",
+            fileName: file.name,
+            currentSec: 0,
+            totalSec: 0,
+            batchIndex: i + 1,
+            batchTotal: totalCount
+        });
+
         try {
-            const cleanBlob = await processSingleVideo(file, areaPercent, threshold, pos);
+            const cleanBlob = await processSingleVideoMp4(file, mp4Mime, areaPercent, threshold, pos, (videoPct, curSec, durSec) => {
+                const overallPct = ((i + videoPct / 100) / totalCount) * 100;
+                updateProgress({
+                    percent: overallPct,
+                    title: `प्रोसेस जारी है (${videoPct}% इस वीडियो का)`,
+                    fileName: file.name,
+                    currentSec: curSec,
+                    totalSec: durSec,
+                    batchIndex: i + 1,
+                    batchTotal: totalCount
+                });
+            });
+
+            if (!cleanBlob || cancelRequested) continue;
+
             const url = URL.createObjectURL(cleanBlob);
             const baseName = file.name.replace(/\.[^/.]+$/, '');
 
@@ -114,23 +233,36 @@ startBtn.addEventListener('click', async () => {
             row.className = 'row';
 
             const nameSpan = document.createElement('span');
-            nameSpan.textContent = `${baseName}_clean.webm`;
+            nameSpan.textContent = `${baseName}_clean.mp4`;
 
             const dlLink = document.createElement('a');
             dlLink.href = url;
-            dlLink.download = `${baseName}_clean.webm`;
-            dlLink.textContent = 'Download';
+            dlLink.download = `${baseName}_clean.mp4`;
+            dlLink.textContent = 'Download MP4';
 
             row.appendChild(nameSpan);
             row.appendChild(dlLink);
             outputList.appendChild(row);
         } catch (err) {
-            statusEl.innerText = `त्रुटि (${file.name}): ${err.message}`;
+            statusEl.textContent = `त्रुटि (${file.name}): ${err.message}`;
         }
     }
 
-    statusEl.innerText = "✅ सभी वीडियो प्रोसेस हो गए!";
+    cancelBtn.style.display = 'none';
     startBtn.disabled = false;
+
+    if (cancelRequested) {
+        progTitle.textContent = "प्रोसेस रद्द किया गया";
+        statusEl.textContent = "⚠️ प्रोसेसिंग बीच में रोक दी गई।";
+    } else {
+        updateProgress({
+            percent: 100,
+            title: "पूरा हुआ!",
+            batchIndex: totalCount,
+            batchTotal: totalCount
+        });
+        statusEl.textContent = "✅ सभी वीडियो MP4 में प्रोसेस हो गए!";
+    }
 });
 
 function cleanCornerOnContext(ctx, w, h, areaPercent, threshold, pos) {
@@ -199,14 +331,24 @@ function cleanCornerOnContext(ctx, w, h, areaPercent, threshold, pos) {
     ctx.putImageData(imgData, startX, startY);
 }
 
-function processSingleVideo(file, areaPercent, threshold, pos) {
+function processSingleVideoMp4(file, mimeType, areaPercent, threshold, pos, onProgress) {
     return new Promise((resolve, reject) => {
         const srcUrl = URL.createObjectURL(file);
         hiddenVideo.src = srcUrl;
 
+        let recorder = null;
+
+        function cleanup(stopRec = true) {
+            URL.revokeObjectURL(srcUrl);
+            if (stopRec && recorder && recorder.state !== 'inactive') {
+                try { recorder.stop(); } catch (_) {}
+            }
+        }
+
         hiddenVideo.onloadedmetadata = () => {
-            const w = hiddenVideo.videoWidth || 640;
-            const h = hiddenVideo.videoHeight || 360;
+            const w = hiddenVideo.videoWidth || 1280;
+            const h = hiddenVideo.videoHeight || 720;
+            const duration = hiddenVideo.duration || 0;
 
             const canvas = document.createElement('canvas');
             canvas.width = w;
@@ -214,35 +356,56 @@ function processSingleVideo(file, areaPercent, threshold, pos) {
             const ctx = canvas.getContext('2d', { willReadFrequently: true });
 
             const stream = canvas.captureStream(30);
-            const mimeType = MediaRecorder.isTypeSupported('video/webm;codecs=vp9')
-                ? 'video/webm;codecs=vp9'
-                : 'video/webm';
+            const pixels = w * h;
+            const highBitrate = pixels >= 1920 * 1080 ? 20000000 : pixels >= 1280 * 720 ? 12000000 : 8000000;
 
-            const recorder = new MediaRecorder(stream, { mimeType });
+            try {
+                recorder = new MediaRecorder(stream, {
+                    mimeType,
+                    videoBitsPerSecond: highBitrate
+                });
+            } catch (_) {
+                recorder = new MediaRecorder(stream, { mimeType });
+            }
+
             const chunks = [];
-
             recorder.ondataavailable = (e) => {
                 if (e.data && e.data.size > 0) chunks.push(e.data);
             };
 
             recorder.onstop = () => {
                 URL.revokeObjectURL(srcUrl);
-                resolve(new Blob(chunks, { type: 'video/webm' }));
+                if (cancelRequested) {
+                    resolve(null);
+                } else {
+                    resolve(new Blob(chunks, { type: 'video/mp4' }));
+                }
             };
 
             let active = true;
             function drawFrame() {
                 if (!active) return;
+                if (cancelRequested) {
+                    active = false;
+                    hiddenVideo.pause();
+                    cleanup(true);
+                    return;
+                }
                 if (!hiddenVideo.paused && !hiddenVideo.ended) {
                     ctx.drawImage(hiddenVideo, 0, 0, w, h);
                     cleanCornerOnContext(ctx, w, h, areaPercent, threshold, pos);
+
+                    const cur = hiddenVideo.currentTime || 0;
+                    const pct = duration > 0 ? Math.min(99, (cur / duration) * 100) : 0;
+                    if (onProgress) onProgress(pct, cur, duration);
                 }
                 requestAnimationFrame(drawFrame);
             }
 
             hiddenVideo.onended = () => {
                 active = false;
-                if (recorder.state !== 'inactive') recorder.stop();
+                if (onProgress) onProgress(100, duration, duration);
+                if (recorder && recorder.state !== 'inactive') recorder.stop();
             };
 
             recorder.start();
@@ -250,13 +413,13 @@ function processSingleVideo(file, areaPercent, threshold, pos) {
                 drawFrame();
             }).catch(err => {
                 active = false;
-                URL.revokeObjectURL(srcUrl);
+                cleanup(true);
                 reject(err);
             });
         };
 
         hiddenVideo.onerror = () => {
-            URL.revokeObjectURL(srcUrl);
+            cleanup(false);
             reject(new Error('वीडियो लोड नहीं हो सका'));
         };
     });
