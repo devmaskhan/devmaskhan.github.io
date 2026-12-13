@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Smart AI-Style Watermark Remover</title>
+    <title>Batch Watermark Remover</title>
     <style>
         body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
         .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
@@ -23,26 +23,29 @@
 <body>
 
 <div class="box">
-    <h2>✨ Smart Watermark Remover (No Blur Patch)</h2>
+    <h2>✨ Batch Watermark Remover (No Limit)</h2>
     <div class="drop-zone" onclick="document.getElementById('files').click()">
-        📁 यहाँ क्लिक करें और अपनी सभी फोटो एक साथ चुनें
+        📁 Click here to select all your images at once
         <input type="file" id="files" multiple accept="image/*" style="display:none">
     </div>
 
     <div class="bar">
-        <label>सेंसिटिविटी (चमक): 
-            <input type="number" id="thresh" value="185" min="100" max="245" style="width:65px;" title="कम करने पर हल्का वॉटरमार्क भी हटेगा">
+        <label>Corner Area (%): 
+            <input type="number" id="areaSize" value="14" min="5" max="30" style="width:60px;" title="Set between 10% and 20%">
         </label>
-        <label>कोना: 
+        <label>Sensitivity: 
+            <input type="number" id="thresh" value="180" min="100" max="245" style="width:65px;" title="Lower value removes fainter watermarks">
+        </label>
+        <label>Position: 
             <select id="pos">
-                <option value="br">नीचे दाईं तरफ (Bottom-Right)</option>
-                <option value="bl">नीचे बाईं तरफ (Bottom-Left)</option>
-                <option value="tr">ऊपर दाईं तरफ (Top-Right)</option>
-                <option value="tl">ऊपर बाईं तरफ (Top-Left)</option>
+                <option value="br">Bottom-Right</option>
+                <option value="bl">Bottom-Left</option>
+                <option value="tr">Top-Right</option>
+                <option value="tl">Top-Left</option>
             </select>
         </label>
-        <button id="runBtn" disabled>वॉटरमार्क हटाएं</button>
-        <button id="dlBtn">सभी डाउनलोड करें (.ZIP)</button>
+        <button id="runBtn" disabled>Remove Watermarks</button>
+        <button id="dlBtn">Download All (.ZIP)</button>
     </div>
 
     <div id="msg" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
@@ -62,7 +65,7 @@ let results = [];
 filesInput.onchange = (e) => {
     fileList = Array.from(e.target.files);
     if (fileList.length) {
-        msg.innerText = `${fileList.length} फोटो तैयार हैं।`;
+        msg.innerText = `${fileList.length} image(s) selected.`;
         runBtn.disabled = false;
         dlBtn.style.display = 'none';
         grid.innerHTML = '';
@@ -73,45 +76,47 @@ runBtn.onclick = async () => {
     runBtn.disabled = true;
     results = [];
     grid.innerHTML = '';
+    const areaPercent = parseFloat(document.getElementById('areaSize').value) / 100;
     const threshold = parseInt(document.getElementById('thresh').value);
     const pos = document.getElementById('pos').value;
 
     for (let i = 0; i < fileList.length; i++) {
-        msg.innerText = `साफ हो रही है: ${i + 1} / ${fileList.length}`;
-        const blob = await smartClean(fileList[i], threshold, pos);
-        const name = fileList[i].name.replace(/\.[^/.]+$/, "") + ".png";
-        results.push({ name, blob });
+        msg.innerText = `Processing: ${i + 1} / ${fileList.length}...`;
+        const originalFile = fileList[i];
+        const blob = await smartClean(originalFile, areaPercent, threshold, pos);
+        
+        const exactName = originalFile.name;
+        results.push({ name: exactName, blob });
 
         const url = URL.createObjectURL(blob);
         const div = document.createElement('div');
         div.className = 'item';
-        div.innerHTML = `<img src="${url}" onclick="window.open('${url}')" title="बड़ा देखने के लिए क्लिक करें"><span>${name}</span>`;
+        div.innerHTML = `<img src="${url}" onclick="window.open('${url}')" title="Click to preview full size"><span>${exactName}</span>`;
         grid.appendChild(div);
     }
 
-    msg.innerText = `✅ सभी ${fileList.length} फोटो तैयार हैं! (फोटो पर क्लिक करके ज़ूम देख सकते हैं)`;
+    msg.innerText = `✅ Done! All ${fileList.length} image(s) cleaned in original format & quality.`;
     runBtn.disabled = false;
     dlBtn.style.display = 'inline-block';
 };
 
-function smartClean(file, threshold, pos) {
+function smartClean(file, areaPercent, threshold, pos) {
     return new Promise((resolve) => {
         const img = new Image();
         img.onload = () => {
             const c = document.createElement('canvas');
             const ctx = c.getContext('2d');
-            c.width = img.width;
-            c.height = img.height;
-            ctx.drawImage(img, 0, 0);
+            c.width = img.naturalWidth || img.width;
+            c.height = img.naturalHeight || img.height;
+            ctx.drawImage(img, 0, 0, c.width, c.height);
 
-            // सिर्फ कोने का 9% हिस्सा स्कैन करें (पूरे कोने को बदलेंगे नहीं)
-            const roiW = Math.max(40, Math.floor(img.width * 0.09));
-            const roiH = Math.max(40, Math.floor(img.height * 0.09));
+            const roiW = Math.max(40, Math.floor(c.width * areaPercent));
+            const roiH = Math.max(40, Math.floor(c.height * areaPercent));
             let startX = 0, startY = 0;
 
-            if (pos === 'br') { startX = img.width - roiW; startY = img.height - roiH; }
-            else if (pos === 'bl') { startX = 0; startY = img.height - roiH; }
-            else if (pos === 'tr') { startX = img.width - roiW; startY = 0; }
+            if (pos === 'br') { startX = c.width - roiW; startY = c.height - roiH; }
+            else if (pos === 'bl') { startX = 0; startY = c.height - roiH; }
+            else if (pos === 'tr') { startX = c.width - roiW; startY = 0; }
             else if (pos === 'tl') { startX = 0; startY = 0; }
 
             const imgData = ctx.getImageData(startX, startY, roiW, roiH);
@@ -119,7 +124,6 @@ function smartClean(file, threshold, pos) {
             const totalPixels = roiW * roiH;
             const mask = new Uint8Array(totalPixels);
 
-            // 1. कोने का औसत रंग निकालना (ताकि पता चले बैकग्राउंड डार्क है या लाइट)
             let avgLum = 0;
             for (let i = 0; i < totalPixels; i++) {
                 const idx = i * 4;
@@ -127,21 +131,18 @@ function smartClean(file, threshold, pos) {
             }
             avgLum /= totalPixels;
 
-            // 2. सिर्फ वॉटरमार्क (चमकदार स्टार) के पिक्सेल ढूँढना
             for (let y = 2; y < roiH - 2; y++) {
                 for (let x = 2; x < roiW - 2; x++) {
                     const i = y * roiW + x;
                     const idx = i * 4;
                     const lum = d[idx] * 0.299 + d[idx+1] * 0.587 + d[idx+2] * 0.114;
 
-                    // यदि पिक्सेल आसपास के बैकग्राउंड से काफी चमकदार है
-                    if (lum > threshold || (lum - avgLum > 45 && lum > 140)) {
+                    if (lum > threshold || (lum - avgLum > 42 && lum > 135)) {
                         mask[i] = 1;
                     }
                 }
             }
 
-            // 3. मास्क को थोड़ा सा फैलाना (Dilate) ताकि स्टार के हल्के किनारे भी पकड़ में आ जाएं
             const expandedMask = new Uint8Array(mask);
             for (let pass = 0; pass < 3; pass++) {
                 const temp = new Uint8Array(expandedMask);
@@ -158,10 +159,9 @@ function smartClean(file, threshold, pos) {
                 }
             }
 
-            // 4. Inpainting: बाहर के असली पिक्सेल से अंदर की तरफ धीरे-धीरे भरना
             let remaining = true;
             let safety = 0;
-            while (remaining && safety < 50) {
+            while (remaining && safety < 60) {
                 remaining = false;
                 safety++;
                 const nextMask = new Uint8Array(expandedMask);
@@ -172,7 +172,6 @@ function smartClean(file, threshold, pos) {
                         if (expandedMask[i] === 1) {
                             remaining = true;
                             let r = 0, g = 0, b = 0, count = 0;
-                            // 8 पड़ोसी पिक्सेल चेक करें जो साफ हैं (mask === 0)
                             for (let dy = -1; dy <= 1; dy++) {
                                 for (let dx = -1; dx <= 1; dx++) {
                                     if (dx === 0 && dy === 0) continue;
@@ -200,21 +199,31 @@ function smartClean(file, threshold, pos) {
             }
 
             ctx.putImageData(imgData, startX, startY);
-            c.toBlob(resolve, 'image/png');
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            let mimeType = 'image/jpeg';
+            if (ext === 'png' || file.type === 'image/png') {
+                mimeType = 'image/png';
+            } else if (ext === 'webp' || file.type === 'image/webp') {
+                mimeType = 'image/webp';
+            } else if (ext === 'jpg' || ext === 'jpeg' || file.type === 'image/jpeg') {
+                mimeType = 'image/jpeg';
+            }
+
+            c.toBlob(resolve, mimeType, 1.0);
         };
         img.src = URL.createObjectURL(file);
     });
 }
 
-// इन-बिल्ट ZIP जनरेटर
 dlBtn.onclick = async () => {
-    msg.innerText = "ZIP फाइल बन रही है...";
+    msg.innerText = "Creating ZIP file...";
     const zipBlob = await createZip(results);
     const a = document.createElement('a');
     a.href = URL.createObjectURL(zipBlob);
     a.download = "clean_photos.zip";
     a.click();
-    msg.innerText = "✅ ZIP डाउनलोड हो गई!";
+    msg.innerText = "✅ ZIP Downloaded!";
 };
 
 async function createZip(files) {
@@ -224,8 +233,3 @@ async function createZip(files) {
     let offset = 0;
 
     for (const f of files) {
-        const data = new Uint8Array(await f.blob.arrayBuffer());
-        const nameBytes = encoder.encode(f.name);
-        const crc = crc32(data);
-
-        const header = new Uint8Array(30 + nameBytes.length);
