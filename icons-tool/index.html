@@ -3,32 +3,267 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batch Watermark Remover</title>
+    <title>Batch Watermark Remover Pro</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
-        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
-        .drop-zone { border: 2px dashed #00d2ff; padding: 35px 20px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; }
-        .drop-zone:hover, .drop-zone.dragover { background: #2f2f46; border-color: #00e676; }
-        .btn-group { margin-top: 12px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
-        .pick-btn { background: #3b3b54; color: #fff; border: 1px solid #00d2ff; padding: 8px 16px; font-size: 14px; border-radius: 5px; cursor: pointer; }
-        .pick-btn:hover { background: #00d2ff; color: #000; }
-        .bar { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; align-items: center; }
-        input[type="number"], select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
-        button.action-btn { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
-        button.action-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
-        #dlBtn { background: #00e676; display: none; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; margin-top: 20px; }
-        .item { background: #1e1e2e; padding: 10px; border-radius: 6px; }
-        .item img { width: 100%; border-radius: 4px; display: block; cursor: pointer; }
-        .item span { font-size: 11px; color: #aaa; word-break: break-all; display: block; margin-top: 5px; }
+        :root {
+            --bg: #12121c;
+            --card: #1d1d2b;
+            --panel: #252538;
+            --accent: #00d2ff;
+            --success: #00e676;
+            --danger: #ff5252;
+            --text: #f0f0f5;
+            --muted: #9aa0b4;
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.4;
+        }
+        .box {
+            max-width: 1080px;
+            margin: auto;
+            background: var(--card);
+            padding: 24px;
+            border-radius: 14px;
+            box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+        }
+        h2 { margin: 0 0 6px; font-size: 24px; text-align: center; }
+        .sub { text-align: center; color: var(--muted); font-size: 13px; margin-bottom: 18px; }
+
+        .drop-zone {
+            border: 2px dashed var(--accent);
+            padding: 28px 18px;
+            border-radius: 10px;
+            background: var(--panel);
+            cursor: pointer;
+            text-align: center;
+            transition: 0.2s;
+        }
+        .drop-zone:hover, .drop-zone.dragover {
+            background: #2b2b42;
+            border-color: var(--success);
+        }
+        .btn-group {
+            margin-top: 12px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+        .pick-btn {
+            background: #343450;
+            color: #fff;
+            border: 1px solid var(--accent);
+            padding: 8px 16px;
+            font-size: 14px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        .pick-btn:hover { background: var(--accent); color: #000; }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: 12px;
+            background: var(--panel);
+            padding: 16px;
+            border-radius: 10px;
+            margin: 16px 0;
+        }
+        .ctrl {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .ctrl strong { color: var(--text); float: right; }
+        .ctrl select, .ctrl input[type="range"] {
+            width: 100%;
+            accent-color: var(--accent);
+        }
+        .ctrl select {
+            padding: 7px 8px;
+            border-radius: 6px;
+            border: 1px solid #3c3c58;
+            background: var(--card);
+            color: var(--text);
+            font-size: 13px;
+        }
+
+        /* Live Corner Preview */
+        .preview-box {
+            display: none;
+            background: var(--panel);
+            padding: 14px;
+            border-radius: 10px;
+            margin: 14px 0;
+        }
+        .preview-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 10px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+        .preview-header select {
+            background: var(--card);
+            color: var(--text);
+            border: 1px solid #3c3c58;
+            padding: 5px 8px;
+            border-radius: 5px;
+            max-width: 260px;
+        }
+        .preview-pair {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+        }
+        .preview-card {
+            background: var(--bg);
+            padding: 8px;
+            border-radius: 8px;
+            text-align: center;
+        }
+        .preview-card span {
+            display: block;
+            font-size: 12px;
+            color: var(--muted);
+            margin-bottom: 6px;
+        }
+        .preview-card canvas {
+            max-width: 100%;
+            max-height: 220px;
+            border-radius: 4px;
+            image-rendering: auto;
+            border: 1px solid #2e2e44;
+        }
+
+        .actions {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin: 16px 0 10px;
+        }
+        button.action-btn {
+            background: var(--accent);
+            color: #000;
+            font-weight: 700;
+            border: none;
+            padding: 12px 24px;
+            font-size: 15px;
+            border-radius: 7px;
+            cursor: pointer;
+            transition: 0.15s;
+        }
+        button.action-btn:hover:not(:disabled) { filter: brightness(1.1); }
+        button.action-btn:disabled { background: #44445a; color: #888; cursor: not-allowed; }
+        #stopBtn { background: var(--danger); color: #fff; display: none; }
+        #dlBtn { background: var(--success); color: #000; display: none; }
+
+        .progress-wrap {
+            display: none;
+            background: var(--panel);
+            border-radius: 99px;
+            height: 10px;
+            overflow: hidden;
+            margin: 10px 0;
+        }
+        .progress-bar {
+            height: 100%;
+            width: 0%;
+            background: linear-gradient(90deg, var(--accent), var(--success));
+            transition: width 0.15s;
+        }
+        #msg {
+            text-align: center;
+            color: var(--accent);
+            font-weight: 600;
+            font-size: 14px;
+            min-height: 20px;
+            margin: 6px 0;
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+            gap: 14px;
+            margin-top: 18px;
+        }
+        .item {
+            background: var(--panel);
+            padding: 10px;
+            border-radius: 8px;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .item img {
+            width: 100%;
+            aspect-ratio: 16 / 10;
+            object-fit: cover;
+            border-radius: 5px;
+            cursor: pointer;
+            background: #111;
+        }
+        .item-meta {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 6px;
+        }
+        .item-name {
+            font-size: 11px;
+            color: var(--muted);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            flex: 1;
+        }
+        .badge {
+            font-size: 10px;
+            font-weight: 700;
+            background: #343450;
+            color: var(--accent);
+            padding: 2px 6px;
+            border-radius: 4px;
+            text-transform: uppercase;
+        }
+        .mini-dl {
+            background: #2f2f48;
+            color: #fff;
+            border: 1px solid #444468;
+            border-radius: 5px;
+            padding: 5px;
+            font-size: 12px;
+            cursor: pointer;
+            width: 100%;
+        }
+        .mini-dl:hover { background: var(--success); color: #000; border-color: var(--success); }
+
+        @media (max-width: 600px) {
+            .preview-pair { grid-template-columns: 1fr; }
+        }
     </style>
 </head>
 <body>
 
 <div class="box">
-    <h2>✨ Batch Watermark Remover (No Limit)</h2>
+    <h2>✨ Batch Watermark Remover Pro</h2>
+    <div class="sub">100% Client-Side • Preserves Exact Original Format (JPG / PNG / WebP) • No Limit</div>
+
     <div class="drop-zone" id="dropZone">
-        <div>📁 Drag & Drop Photos or Folders Here</div>
+        <div style="font-size:17px; font-weight:600;">📁 Drag & Drop Photos or Folders Here</div>
         <div class="btn-group">
             <button type="button" class="pick-btn" id="selectFilesBtn">Select Photos</button>
             <button type="button" class="pick-btn" id="selectFolderBtn">Select Folder</button>
@@ -37,69 +272,153 @@
         <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none">
     </div>
 
-    <div class="bar">
-        <label>Corner Area (%): 
-            <input type="number" id="areaSize" value="14" min="5" max="30" style="width:60px;" title="Set between 10% and 20%">
-        </label>
-        <label>Sensitivity: 
-            <input type="number" id="thresh" value="180" min="100" max="245" style="width:65px;" title="Lower value removes fainter watermarks">
-        </label>
-        <label>Position: 
+    <div class="controls">
+        <div class="ctrl">
+            <label>Position</label>
             <select id="pos">
                 <option value="br">Bottom-Right</option>
                 <option value="bl">Bottom-Left</option>
                 <option value="tr">Top-Right</option>
                 <option value="tl">Top-Left</option>
             </select>
-        </label>
+        </div>
+        <div class="ctrl">
+            <label>Detection Mode</label>
+            <select id="mode">
+                <option value="light">White / Light Logo (Best)</option>
+                <option value="auto">Smart Auto (Light & Dark)</option>
+                <option value="dark">Dark Logo</option>
+                <option value="box">Full Corner Box (Force)</option>
+            </select>
+        </div>
+        <div class="ctrl">
+            <label>Corner Width % <strong id="wVal">12%</strong></label>
+            <input type="range" id="areaW" min="3" max="35" value="12">
+        </div>
+        <div class="ctrl">
+            <label>Corner Height % <strong id="hVal">12%</strong></label>
+            <input type="range" id="areaH" min="3" max="35" value="12">
+        </div>
+        <div class="ctrl">
+            <label>Sensitivity <strong id="sVal">50</strong></label>
+            <input type="range" id="sens" min="10" max="95" value="50">
+        </div>
+        <div class="ctrl">
+            <label>Halo Expand (px) <strong id="eVal">3px</strong></label>
+            <input type="range" id="expand" min="1" max="8" value="3">
+        </div>
+        <div class="ctrl">
+            <label>JPG/WebP Quality <strong id="qVal">95%</strong></label>
+            <input type="range" id="quality" min="70" max="100" value="95">
+        </div>
+    </div>
+
+    <div class="preview-box" id="previewBox">
+        <div class="preview-header">
+            <span>🔍 Live Corner Preview (Tune sliders before batch run)</span>
+            <select id="previewSelect"></select>
+        </div>
+        <div class="preview-pair">
+            <div class="preview-card">
+                <span>Original Corner</span>
+                <canvas id="prevBefore"></canvas>
+            </div>
+            <div class="preview-card">
+                <span>Cleaned Result</span>
+                <canvas id="prevAfter"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="actions">
         <button class="action-btn" id="runBtn" disabled>Remove Watermarks</button>
+        <button class="action-btn" id="stopBtn">Stop</button>
         <button class="action-btn" id="dlBtn">Download All (.ZIP)</button>
     </div>
 
-    <div id="msg" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
+    <div class="progress-wrap" id="progWrap"><div class="progress-bar" id="progBar"></div></div>
+    <div id="msg"></div>
     <div class="grid" id="grid"></div>
 </div>
 
 <script>
-const dropZone = document.getElementById('dropZone');
-const filesInput = document.getElementById('files');
-const folderInput = document.getElementById('folderInput');
-const selectFilesBtn = document.getElementById('selectFilesBtn');
-const selectFolderBtn = document.getElementById('selectFolderBtn');
-const runBtn = document.getElementById('runBtn');
-const dlBtn = document.getElementById('dlBtn');
-const grid = document.getElementById('grid');
-const msg = document.getElementById('msg');
+const $ = id => document.getElementById(id);
+
+const dropZone = $('dropZone');
+const filesInput = $('files');
+const folderInput = $('folderInput');
+const runBtn = $('runBtn');
+const stopBtn = $('stopBtn');
+const dlBtn = $('dlBtn');
+const grid = $('grid');
+const msg = $('msg');
+const progWrap = $('progWrap');
+const progBar = $('progBar');
+const previewBox = $('previewBox');
+const previewSelect = $('previewSelect');
+const prevBefore = $('prevBefore');
+const prevAfter = $('prevAfter');
+
+// Reusable canvases to prevent GPU/RAM leaks on large batches
+const workCanvas = document.createElement('canvas');
+const workCtx = workCanvas.getContext('2d', { willReadFrequently: true });
+const thumbCanvas = document.createElement('canvas');
+const thumbCtx = thumbCanvas.getContext('2d');
 
 let fileList = [];
 let results = [];
+let thumbUrls = [];
+let stopRequested = false;
+let previewImgCache = { index: -1, img: null };
+let previewTimer = null;
 
-window.addEventListener('dragover', function(e) { e.preventDefault(); });
-window.addEventListener('drop', function(e) { e.preventDefault(); });
+// Sync slider labels + live preview
+const sliderMap = [
+    ['areaW', 'wVal', '%'],
+    ['areaH', 'hVal', '%'],
+    ['sens', 'sVal', ''],
+    ['expand', 'eVal', 'px'],
+    ['quality', 'qVal', '%']
+];
+sliderMap.forEach(([id, lbl, suffix]) => {
+    $(id).addEventListener('input', () => {
+        $(lbl).textContent = $(id).value + suffix;
+        schedulePreview();
+    });
+});
+$('pos').addEventListener('change', schedulePreview);
+$('mode').addEventListener('change', schedulePreview);
+previewSelect.addEventListener('change', () => {
+    previewImgCache = { index: -1, img: null };
+    schedulePreview();
+});
 
-selectFilesBtn.onclick = function(e) { e.stopPropagation(); filesInput.click(); };
-selectFolderBtn.onclick = function(e) { e.stopPropagation(); folderInput.click(); };
-dropZone.onclick = function() { filesInput.click(); };
+// Prevent browser default file open on drop
+window.addEventListener('dragover', e => e.preventDefault());
+window.addEventListener('drop', e => e.preventDefault());
 
-dropZone.ondragover = function(e) { e.preventDefault(); dropZone.classList.add('dragover'); };
-dropZone.ondragleave = function() { dropZone.classList.remove('dragover'); };
+$('selectFilesBtn').onclick = e => { e.stopPropagation(); filesInput.click(); };
+$('selectFolderBtn').onclick = e => { e.stopPropagation(); folderInput.click(); };
+dropZone.onclick = () => filesInput.click();
 
-dropZone.ondrop = async function(e) {
+dropZone.ondragover = e => { e.preventDefault(); dropZone.classList.add('dragover'); };
+dropZone.ondragleave = () => dropZone.classList.remove('dragover');
+
+dropZone.ondrop = async e => {
     e.preventDefault();
     dropZone.classList.remove('dragover');
-    msg.innerText = "Scanning dropped items...";
+    msg.textContent = "Scanning dropped items...";
     const items = e.dataTransfer.items;
     let allFiles = [];
 
-    if (items) {
+    if (items && items.length && items[0].webkitGetAsEntry) {
         const entries = [];
         for (let i = 0; i < items.length; i++) {
             const entry = items[i].webkitGetAsEntry();
             if (entry) entries.push(entry);
         }
-        for (let i = 0; i < entries.length; i++) {
-            const extracted = await readEntry(entries[i]);
-            allFiles = allFiles.concat(extracted);
+        for (const entry of entries) {
+            allFiles = allFiles.concat(await readEntry(entry));
         }
     } else {
         allFiles = Array.from(e.dataTransfer.files);
@@ -108,26 +427,24 @@ dropZone.ondrop = async function(e) {
 };
 
 function readEntry(entry) {
-    return new Promise(function(resolve) {
+    return new Promise(resolve => {
         if (entry.isFile) {
-            entry.file(function(file) { resolve([file]); }, function() { resolve([]); });
+            entry.file(file => resolve([file]), () => resolve([]));
         } else if (entry.isDirectory) {
-            const dirReader = entry.createReader();
+            const reader = entry.createReader();
             let entries = [];
-            function readBatch() {
-                dirReader.readEntries(async function(batch) {
+            const readBatch = () => {
+                reader.readEntries(async batch => {
                     if (!batch.length) {
                         let res = [];
-                        for (let i = 0; i < entries.length; i++) {
-                            res = res.concat(await readEntry(entries[i]));
-                        }
+                        for (const sub of entries) res = res.concat(await readEntry(sub));
                         resolve(res);
                     } else {
                         entries = entries.concat(Array.from(batch));
                         readBatch();
                     }
-                }, function() { resolve([]); });
-            }
+                }, () => resolve([]));
+            };
             readBatch();
         } else {
             resolve([]);
@@ -135,185 +452,576 @@ function readEntry(entry) {
     });
 }
 
-filesInput.onchange = function(e) { handleFiles(Array.from(e.target.files)); };
-folderInput.onchange = function(e) { handleFiles(Array.from(e.target.files)); };
+filesInput.onchange = e => { handleFiles(Array.from(e.target.files)); filesInput.value = ''; };
+folderInput.onchange = e => { handleFiles(Array.from(e.target.files)); folderInput.value = ''; };
+
+function cleanupMemory() {
+    thumbUrls.forEach(u => URL.revokeObjectURL(u));
+    thumbUrls = [];
+    results = [];
+    grid.innerHTML = '';
+}
 
 function handleFiles(files) {
-    const validImages = files.filter(function(file) {
-        return file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(file.name);
+    const valid = files.filter(f =>
+        (f.type && f.type.startsWith('image/')) ||
+        /\.(jpe?g|png|webp|jfif|bmp)$/i.test(f.name)
+    );
+    if (!valid.length) {
+        msg.textContent = "No valid image files found.";
+        return;
+    }
+
+    cleanupMemory();
+    fileList = valid;
+    previewImgCache = { index: -1, img: null };
+
+    // Populate preview dropdown (cap at 50 options for UI speed)
+    previewSelect.innerHTML = '';
+    const maxOpt = Math.min(fileList.length, 50);
+    for (let i = 0; i < maxOpt; i++) {
+        const opt = document.createElement('option');
+        opt.value = i;
+        opt.textContent = (i + 1) + ". " + fileList[i].name;
+        previewSelect.appendChild(opt);
+    }
+
+    previewBox.style.display = 'block';
+    msg.textContent = fileList.length + " image(s) ready. Adjust sliders & check preview.";
+    runBtn.disabled = false;
+    dlBtn.style.display = 'none';
+    progWrap.style.display = 'none';
+    schedulePreview();
+}
+
+function getSettings() {
+    return {
+        areaW: parseFloat($('areaW').value) / 100,
+        areaH: parseFloat($('areaH').value) / 100,
+        sens: parseInt($('sens').value, 10),
+        expand: parseInt($('expand').value, 10),
+        pos: $('pos').value,
+        mode: $('mode').value,
+        quality: parseInt($('quality').value, 10) / 100
+    };
+}
+
+// Strictly preserve original format based on filename extension first
+function getOutputFormat(file) {
+    const name = file.name || 'image.jpg';
+    const dot = name.lastIndexOf('.');
+    const ext = dot !== -1 ? name.slice(dot + 1).toLowerCase() : '';
+
+    if (ext === 'jpg' || ext === 'jpeg' || ext === 'jfif') {
+        return { mime: 'image/jpeg', label: 'JPG', isOpaque: true };
+    }
+    if (ext === 'webp') {
+        return { mime: 'image/webp', label: 'WEBP', isOpaque: false };
+    }
+    if (ext === 'png') {
+        return { mime: 'image/png', label: 'PNG', isOpaque: false };
+    }
+    if (file.type === 'image/jpeg') return { mime: 'image/jpeg', label: 'JPG', isOpaque: true };
+    if (file.type === 'image/webp') return { mime: 'image/webp', label: 'WEBP', isOpaque: false };
+    if (file.type === 'image/png') return { mime: 'image/png', label: 'PNG', isOpaque: false };
+    return { mime: 'image/jpeg', label: 'JPG', isOpaque: true };
+}
+
+function loadImage(file) {
+    return new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Load failed')); };
+        img.src = url;
     });
-    if (validImages.length > 0) {
-        fileList = validImages;
-        msg.innerText = fileList.length + " image(s) selected.";
-        runBtn.disabled = false;
-        dlBtn.style.display = 'none';
-        grid.innerHTML = '';
-    } else {
-        msg.innerText = "No valid image files found.";
+}
+
+function schedulePreview() {
+    if (!fileList.length) return;
+    clearTimeout(previewTimer);
+    previewTimer = setTimeout(updateLivePreview, 80);
+}
+
+async function updateLivePreview() {
+    if (!fileList.length) return;
+    const idx = parseInt(previewSelect.value, 10) || 0;
+    try {
+        let img = previewImgCache.index === idx ? previewImgCache.img : null;
+        if (!img) {
+            img = await loadImage(fileList[idx]);
+            previewImgCache = { index: idx, img };
+        }
+        const cfg = getSettings();
+        const w = img.naturalWidth || img.width;
+        const h = img.naturalHeight || img.height;
+
+        // Calculate ROI box
+        const roi = computeROI(w, h, cfg);
+
+        // Draw "Before" corner directly
+        prevBefore.width = roi.w;
+        prevBefore.height = roi.h;
+        const bCtx = prevBefore.getContext('2d');
+        bCtx.drawImage(img, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+
+        // Draw & clean "After" corner
+        prevAfter.width = roi.w;
+        prevAfter.height = roi.h;
+        const aCtx = prevAfter.getContext('2d', { willReadFrequently: true });
+        aCtx.drawImage(img, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+        const imgData = aCtx.getImageData(0, 0, roi.w, roi.h);
+        inpaintCorner(imgData, roi, cfg);
+        aCtx.putImageData(imgData, 0, 0);
+    } catch (err) {
+        // Ignore broken preview file
     }
 }
 
-runBtn.onclick = async function() {
-    runBtn.disabled = true;
-    results = [];
-    grid.innerHTML = '';
-    const areaPercent = parseFloat(document.getElementById('areaSize').value) / 100;
-    const threshold = parseInt(document.getElementById('thresh').value);
-    const pos = document.getElementById('pos').value;
+function computeROI(imgW, imgH, cfg) {
+    const targetW = Math.max(24, Math.round(imgW * cfg.areaW));
+    const targetH = Math.max(24, Math.round(imgH * cfg.areaH));
+    // Add clean padding on the inner edges so inpainting always has real pixels to sample
+    const pad = Math.min(18, Math.max(8, Math.round(Math.min(targetW, targetH) * 0.12)));
 
-    for (let i = 0; i < fileList.length; i++) {
-        msg.innerText = "Processing: " + (i + 1) + " / " + fileList.length + "...";
-        const originalFile = fileList[i];
-        const blob = await smartClean(originalFile, areaPercent, threshold, pos);
-        const exactName = originalFile.name;
-        results.push({ name: exactName, blob: blob });
+    let x = 0, y = 0, w = targetW, h = targetH;
+    let padLeft = 0, padRight = 0, padTop = 0, padBottom = 0;
 
-        const url = URL.createObjectURL(blob);
-        const div = document.createElement('div');
-        div.className = 'item';
-        const imgEl = document.createElement('img');
-        imgEl.src = url;
-        imgEl.title = "Click to preview full size";
-        imgEl.onclick = function() { window.open(url); };
-        const spanEl = document.createElement('span');
-        spanEl.textContent = exactName;
-        div.appendChild(imgEl);
-        div.appendChild(spanEl);
-        grid.appendChild(div);
+    if (cfg.pos === 'br') {
+        padLeft = Math.min(pad, imgW - targetW);
+        padTop = Math.min(pad, imgH - targetH);
+        w = targetW + padLeft;
+        h = targetH + padTop;
+        x = imgW - w;
+        y = imgH - h;
+    } else if (cfg.pos === 'bl') {
+        padRight = Math.min(pad, imgW - targetW);
+        padTop = Math.min(pad, imgH - targetH);
+        w = targetW + padRight;
+        h = targetH + padTop;
+        x = 0;
+        y = imgH - h;
+    } else if (cfg.pos === 'tr') {
+        padLeft = Math.min(pad, imgW - targetW);
+        padBottom = Math.min(pad, imgH - targetH);
+        w = targetW + padLeft;
+        h = targetH + padBottom;
+        x = imgW - w;
+        y = 0;
+    } else { // tl
+        padRight = Math.min(pad, imgW - targetW);
+        padBottom = Math.min(pad, imgH - targetH);
+        w = targetW + padRight;
+        h = targetH + padBottom;
+        x = 0;
+        y = 0;
     }
+    return { x, y, w, h, padLeft, padRight, padTop, padBottom };
+}
 
-    msg.innerText = "✅ Done! All " + fileList.length + " image(s) cleaned in original format & quality.";
-    runBtn.disabled = false;
-    dlBtn.style.display = 'inline-block';
-};
+// High-quality Local-Contrast Detection + Onion-Peel + Gauss-Seidel Diffusion + Grain Match
+function inpaintCorner(imgData, roi, cfg) {
+    const d = imgData.data;
+    const W = roi.w;
+    const H = roi.h;
+    const total = W * H;
 
-function smartClean(file, areaPercent, threshold, pos) {
-    return new Promise(function(resolve) {
-        const img = new Image();
-        const objectUrl = URL.createObjectURL(file);
-        img.onload = function() {
-            const c = document.createElement('canvas');
-            const ctx = c.getContext('2d');
-            c.width = img.naturalWidth || img.width;
-            c.height = img.naturalHeight || img.height;
-            ctx.drawImage(img, 0, 0, c.width, c.height);
+    // Inner editable bounds (keep outer padding clean as guaranteed source pixels)
+    const minX = roi.padLeft;
+    const maxX = W - roi.padRight;
+    const minY = roi.padTop;
+    const maxY = H - roi.padBottom;
 
-            const roiW = Math.max(40, Math.floor(c.width * areaPercent));
-            const roiH = Math.max(40, Math.floor(c.height * areaPercent));
-            let startX = 0, startY = 0;
+    const mask = new Uint8Array(total);
 
-            if (pos === 'br') { startX = c.width - roiW; startY = c.height - roiH; }
-            else if (pos === 'bl') { startX = 0; startY = c.height - roiH; }
-            else if (pos === 'tr') { startX = c.width - roiW; startY = 0; }
-            else if (pos === 'tl') { startX = 0; startY = 0; }
-
-            const imgData = ctx.getImageData(startX, startY, roiW, roiH);
-            const d = imgData.data;
-            const totalPixels = roiW * roiH;
-            const mask = new Uint8Array(totalPixels);
-
-            let avgLum = 0;
-            for (let i = 0; i < totalPixels; i++) {
-                const idx = i * 4;
-                avgLum += (d[idx] * 0.299 + d[idx+1] * 0.587 + d[idx+2] * 0.114);
+    if (cfg.mode === 'box') {
+        for (let y = minY; y < maxY; y++) {
+            const row = y * W;
+            for (let x = minX; x < maxX; x++) {
+                mask[row + x] = 1;
             }
-            avgLum /= totalPixels;
+        }
+    } else {
+        // 1. Build Integral Image (Summed Area Table) of luminance for O(1) local background
+        const satW = W + 1;
+        const sat = new Float64Array(satW * (H + 1));
+        const lumArr = new Float32Array(total);
 
-            for (let y = 2; y < roiH - 2; y++) {
-                for (let x = 2; x < roiW - 2; x++) {
-                    const i = y * roiW + x;
-                    const idx = i * 4;
-                    const lum = d[idx] * 0.299 + d[idx+1] * 0.587 + d[idx+2] * 0.114;
-                    if (lum > threshold || (lum - avgLum > 42 && lum > 135)) {
+        for (let y = 0; y < H; y++) {
+            let rowSum = 0;
+            const yOff = y * W;
+            const satRow = (y + 1) * satW;
+            const satPrev = y * satW;
+            for (let x = 0; x < W; x++) {
+                const idx = (yOff + x) * 4;
+                const lum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
+                lumArr[yOff + x] = lum;
+                rowSum += lum;
+                sat[satRow + x + 1] = sat[satPrev + x + 1] + rowSum;
+            }
+        }
+
+        const radius = Math.max(8, Math.min(26, Math.round(Math.min(W, H) * 0.15)));
+        const diffThresh = Math.max(7, 62 - cfg.sens * 0.55);
+        const brightThresh = Math.max(130, 248 - cfg.sens * 0.85);
+        const darkThresh = Math.min(125, 12 + cfg.sens * 0.85);
+
+        for (let y = minY; y < maxY; y++) {
+            const y1 = Math.max(0, y - radius);
+            const y2 = Math.min(H - 1, y + radius);
+            const r1 = y1 * satW;
+            const r2 = (y2 + 1) * satW;
+            const row = y * W;
+
+            for (let x = minX; x < maxX; x++) {
+                const x1 = Math.max(0, x - radius);
+                const x2 = Math.min(W - 1, x + radius);
+                const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+                const localBg = (sat[r2 + x2 + 1] - sat[r1 + x2 + 1] - sat[r2 + x1] + sat[r1 + x1]) / area;
+
+                const i = row + x;
+                const lum = lumArr[i];
+                const idx = i * 4;
+                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
+                const maxC = r > g ? (r > b ? r : b) : (g > b ? g : b);
+                const minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
+                const satVal = maxC === 0 ? 0 : (maxC - minC) / maxC;
+
+                if (cfg.mode === 'light') {
+                    if ((lum - localBg > diffThresh && lum > 105) || (lum > brightThresh && satVal < 0.28 && lum - localBg > 6)) {
+                        mask[i] = 1;
+                    }
+                } else if (cfg.mode === 'dark') {
+                    if ((localBg - lum > diffThresh && lum < 150) || (lum < darkThresh && satVal < 0.28 && localBg - lum > 6)) {
+                        mask[i] = 1;
+                    }
+                } else { // auto
+                    if (Math.abs(lum - localBg) > diffThresh) {
                         mask[i] = 1;
                     }
                 }
             }
+        }
 
-            const expandedMask = new Uint8Array(mask);
-            for (let pass = 0; pass < 3; pass++) {
-                const temp = new Uint8Array(expandedMask);
-                for (let y = 1; y < roiH - 1; y++) {
-                    for (let x = 1; x < roiW - 1; x++) {
-                        const i = y * roiW + x;
-                        if (temp[i] === 1) {
-                            expandedMask[i - 1] = 1;
-                            expandedMask[i + 1] = 1;
-                            expandedMask[i - roiW] = 1;
-                            expandedMask[i + roiW] = 1;
-                        }
+        // 2. Dilate mask to remove anti-aliased halos (keep padding clean)
+        const passes = cfg.expand;
+        const temp = new Uint8Array(total);
+        for (let p = 0; p < passes; p++) {
+            temp.set(mask);
+            const diag = (p % 2 === 1);
+            for (let y = minY; y < maxY; y++) {
+                const row = y * W;
+                for (let x = minX; x < maxX; x++) {
+                    const i = row + x;
+                    if (temp[i] === 1) continue;
+                    if (
+                        (x > 0 && temp[i - 1]) ||
+                        (x < W - 1 && temp[i + 1]) ||
+                        (y > 0 && temp[i - W]) ||
+                        (y < H - 1 && temp[i + W]) ||
+                        (diag && (
+                            (x > 0 && y > 0 && temp[i - W - 1]) ||
+                            (x < W - 1 && y > 0 && temp[i - W + 1]) ||
+                            (x > 0 && y < H - 1 && temp[i + W - 1]) ||
+                            (x < W - 1 && y < H - 1 && temp[i + W + 1])
+                        ))
+                    ) {
+                        mask[i] = 1;
+                    }
+                }
+            }
+        }
+    }
+
+    // Collect all masked pixel indices
+    const maskedIndices = [];
+    for (let i = 0; i < total; i++) {
+        if (mask[i] === 1) maskedIndices.push(i);
+    }
+    if (!maskedIndices.length) return;
+
+    // Measure natural grain/noise from clean surrounding pixels
+    let cleanSum = 0, cleanSq = 0, cleanN = 0;
+    for (let i = 0; i < total; i += 4) {
+        if (mask[i] === 0) {
+            const idx = i * 4;
+            const lum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
+            cleanSum += lum;
+            cleanSq += lum * lum;
+            cleanN++;
+        }
+    }
+    let noiseAmp = 0;
+    if (cleanN > 20) {
+        const mean = cleanSum / cleanN;
+        const variance = Math.max(0, (cleanSq / cleanN) - mean * mean);
+        noiseAmp = Math.min(5.5, Math.sqrt(variance) * 0.18);
+    }
+
+    // 3. Fast Onion-Peel Inpainting (Distance-weighted 8-neighbor fill from boundary inward)
+    const unfilled = new Uint8Array(mask);
+    let active = maskedIndices.slice();
+    const maxLoops = W + H + 50;
+
+    for (let step = 0; step < maxLoops && active.length > 0; step++) {
+        const toFill = [];
+        const nextActive = [];
+
+        for (let k = 0; k < active.length; k++) {
+            const i = active[k];
+            const y = (i / W) | 0;
+            const x = i - y * W;
+
+            let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
+
+            for (let dy = -1; dy <= 1; dy++) {
+                const ny = y + dy;
+                if (ny < 0 || ny >= H) continue;
+                const nRow = ny * W;
+                for (let dx = -1; dx <= 1; dx++) {
+                    if (dx === 0 && dy === 0) continue;
+                    const nx = x + dx;
+                    if (nx < 0 || nx >= W) continue;
+                    const ni = nRow + nx;
+                    if (unfilled[ni] === 0) {
+                        const weight = (dx === 0 || dy === 0) ? 1.0 : 0.707;
+                        const nIdx = ni * 4;
+                        rSum += d[nIdx] * weight;
+                        gSum += d[nIdx + 1] * weight;
+                        bSum += d[nIdx + 2] * weight;
+                        wSum += weight;
                     }
                 }
             }
 
-            let remaining = true;
-            let safety = 0;
-            while (remaining && safety < 60) {
-                remaining = false;
-                safety++;
-                const nextMask = new Uint8Array(expandedMask);
-
-                for (let y = 1; y < roiH - 1; y++) {
-                    for (let x = 1; x < roiW - 1; x++) {
-                        const i = y * roiW + x;
-                        if (expandedMask[i] === 1) {
-                            remaining = true;
-                            let r = 0, g = 0, b = 0, count = 0;
-                            for (let dy = -1; dy <= 1; dy++) {
-                                for (let dx = -1; dx <= 1; dx++) {
-                                    if (dx === 0 && dy === 0) continue;
-                                    const ni = (y + dy) * roiW + (x + dx);
-                                    if (expandedMask[ni] === 0) {
-                                        const nIdx = ni * 4;
-                                        r += d[nIdx];
-                                        g += d[nIdx + 1];
-                                        b += d[nIdx + 2];
-                                        count++;
-                                    }
-                                }
-                            }
-                            if (count >= 2) {
-                                const idx = i * 4;
-                                d[idx] = r / count;
-                                d[idx + 1] = g / count;
-                                d[idx + 2] = b / count;
-                                nextMask[i] = 0;
-                            }
-                        }
-                    }
-                }
-                expandedMask.set(nextMask);
+            if (wSum > 0) {
+                toFill.push(i, rSum / wSum, gSum / wSum, bSum / wSum);
+            } else {
+                nextActive.push(i);
             }
+        }
 
-            ctx.putImageData(imgData, startX, startY);
+        if (!toFill.length) break;
 
-            const ext = file.name.split('.').pop().toLowerCase();
-            let mimeType = 'image/jpeg';
-            if (ext === 'png' || file.type === 'image/png') mimeType = 'image/png';
-            else if (ext === 'webp' || file.type === 'image/webp') mimeType = 'image/webp';
+        for (let j = 0; j < toFill.length; j += 4) {
+            const i = toFill[j];
+            const idx = i * 4;
+            d[idx] = toFill[j + 1];
+            d[idx + 1] = toFill[j + 2];
+            d[idx + 2] = toFill[j + 3];
+            unfilled[i] = 0;
+        }
+        active = nextActive;
+    }
 
-            URL.revokeObjectURL(objectUrl);
-            c.toBlob(resolve, mimeType, 0.96);
-        };
-        img.src = objectUrl;
-    });
+    // 4. Gauss-Seidel Harmonic Smoothing (Eliminates inward seam/pinch lines)
+    const smoothPasses = Math.min(28, Math.max(12, Math.round(Math.sqrt(maskedIndices.length) * 0.25)));
+    for (let s = 0; s < smoothPasses; s++) {
+        for (let k = 0; k < maskedIndices.length; k++) {
+            const i = maskedIndices[k];
+            const y = (i / W) | 0;
+            const x = i - y * W;
+            let r = 0, g = 0, b = 0, c = 0;
+
+            if (x > 0) { const n = (i - 1) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+            if (x < W - 1) { const n = (i + 1) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+            if (y > 0) { const n = (i - W) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+            if (y < H - 1) { const n = (i + W) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
+
+            if (c > 0) {
+                const idx = i * 4;
+                d[idx] = r / c;
+                d[idx + 1] = g / c;
+                d[idx + 2] = b / c;
+            }
+        }
+    }
+
+    // 5. Subtle Micro-Grain Blending so patch matches photo texture
+    if (noiseAmp > 0.5) {
+        for (let k = 0; k < maskedIndices.length; k++) {
+            const idx = maskedIndices[k] * 4;
+            const n = (Math.random() - 0.5) * 2 * noiseAmp;
+            d[idx] = Math.max(0, Math.min(255, d[idx] + n));
+            d[idx + 1] = Math.max(0, Math.min(255, d[idx + 1] + n));
+            d[idx + 2] = Math.max(0, Math.min(255, d[idx + 2] + n));
+        }
+    }
 }
 
-dlBtn.onclick = async function() {
-    msg.innerText = "Creating ZIP file...";
-    const zipBlob = await createZip(results);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zipBlob);
-    a.download = "clean_photos.zip";
-    a.click();
-    msg.innerText = "✅ ZIP Downloaded!";
+async function processSingleFile(file, cfg) {
+    const img = await loadImage(file);
+    const fmt = getOutputFormat(file);
+
+    const w = img.naturalWidth || img.width;
+    const h = img.naturalHeight || img.height;
+
+    workCanvas.width = w;
+    workCanvas.height = h;
+
+    if (fmt.isOpaque) {
+        workCtx.fillStyle = '#ffffff';
+        workCtx.fillRect(0, 0, w, h);
+    } else {
+        workCtx.clearRect(0, 0, w, h);
+    }
+    workCtx.drawImage(img, 0, 0, w, h);
+
+    const roi = computeROI(w, h, cfg);
+    const imgData = workCtx.getImageData(roi.x, roi.y, roi.w, roi.h);
+    inpaintCorner(imgData, roi, cfg);
+    workCtx.putImageData(imgData, roi.x, roi.y);
+
+    // Export in exact original format
+    const blob = await new Promise(resolve => {
+        if (fmt.mime === 'image/png') {
+            workCanvas.toBlob(resolve, 'image/png');
+        } else {
+            workCanvas.toBlob(resolve, fmt.mime, cfg.quality);
+        }
+    });
+
+    // Create lightweight thumbnail (max 320px wide) so DOM never runs out of RAM
+    const scale = Math.min(1, 320 / Math.max(w, h));
+    thumbCanvas.width = Math.max(1, Math.round(w * scale));
+    thumbCanvas.height = Math.max(1, Math.round(h * scale));
+    thumbCtx.drawImage(workCanvas, 0, 0, thumbCanvas.width, thumbCanvas.height);
+
+    const thumbBlob = await new Promise(resolve => thumbCanvas.toBlob(resolve, 'image/jpeg', 0.8));
+    const thumbUrl = URL.createObjectURL(thumbBlob);
+    thumbUrls.push(thumbUrl);
+
+    return { name: file.name, blob, thumbUrl, formatLabel: fmt.label };
+}
+
+stopBtn.onclick = () => {
+    stopRequested = true;
+    msg.textContent = "Stopping after current image...";
 };
 
+runBtn.onclick = async () => {
+    if (!fileList.length) return;
+    stopRequested = false;
+    runBtn.disabled = true;
+    dlBtn.style.display = 'none';
+    stopBtn.style.display = 'inline-block';
+    progWrap.style.display = 'block';
+    progBar.style.width = '0%';
+
+    cleanupMemory();
+    const cfg = getSettings();
+    let failed = 0;
+
+    for (let i = 0; i < fileList.length; i++) {
+        if (stopRequested) break;
+        msg.textContent = `Processing ${i + 1} / ${fileList.length}: ${fileList[i].name}`;
+
+        try {
+            const res = await processSingleFile(fileList[i], cfg);
+            results.push({ name: res.name, blob: res.blob });
+            addGridCard(res);
+        } catch (err) {
+            failed++;
+        }
+
+        const pct = Math.round(((i + 1) / fileList.length) * 100);
+        progBar.style.width = pct + '%';
+
+        // Yield to UI thread so browser stays smooth
+        await new Promise(r => setTimeout(r, 0));
+    }
+
+    stopBtn.style.display = 'none';
+    runBtn.disabled = false;
+
+    if (results.length > 0) {
+        dlBtn.style.display = 'inline-block';
+        msg.textContent = stopRequested
+            ? `⏹ Stopped. ${results.length} image(s) cleaned.`
+            : `✅ Done! ${results.length} image(s) cleaned in original format${failed ? ` (${failed} skipped)` : ''}.`;
+    } else {
+        msg.textContent = "No images could be processed.";
+    }
+};
+
+function addGridCard(res) {
+    const div = document.createElement('div');
+    div.className = 'item';
+
+    const imgEl = document.createElement('img');
+    imgEl.src = res.thumbUrl;
+    imgEl.title = "Click to open full-res image";
+    imgEl.onclick = () => {
+        const fullUrl = URL.createObjectURL(res.blob);
+        window.open(fullUrl, '_blank');
+        setTimeout(() => URL.revokeObjectURL(fullUrl), 60000);
+    };
+
+    const meta = document.createElement('div');
+    meta.className = 'item-meta';
+
+    const nameSpan = document.createElement('span');
+    nameSpan.className = 'item-name';
+    nameSpan.textContent = res.name;
+    nameSpan.title = res.name;
+
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = res.formatLabel;
+
+    meta.appendChild(nameSpan);
+    meta.appendChild(badge);
+
+    const dlOne = document.createElement('button');
+    dlOne.className = 'mini-dl';
+    dlOne.textContent = 'Download';
+    dlOne.onclick = () => {
+        const u = URL.createObjectURL(res.blob);
+        const a = document.createElement('a');
+        a.href = u;
+        a.download = res.name;
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(u), 5000);
+    };
+
+    div.appendChild(imgEl);
+    div.appendChild(meta);
+    div.appendChild(dlOne);
+    grid.appendChild(div);
+}
+
+dlBtn.onclick = async () => {
+    if (!results.length) return;
+    dlBtn.disabled = true;
+    msg.textContent = "Packing ZIP archive...";
+    await new Promise(r => setTimeout(r, 20));
+
+    try {
+        const zipBlob = await createZip(results);
+        const url = URL.createObjectURL(zipBlob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = "clean_photos.zip";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 10000);
+        msg.textContent = "✅ ZIP Downloaded!";
+    } catch (e) {
+        msg.textContent = "❌ Error creating ZIP.";
+    }
+    dlBtn.disabled = false;
+};
+
+// Zero-dependency ZIP creator with duplicate filename protection & valid DOS timestamps
 async function createZip(files) {
     const encoder = new TextEncoder();
-    const parts = new Array();
-    const centralDir = new Array();
+    const parts = [];
+    const centralDir = [];
     let offset = 0;
+    const usedNames = new Map();
+
+    const now = new Date();
+    const dosTime = ((now.getHours() & 0x1F) << 11) | ((now.getMinutes() & 0x3F) << 5) | ((now.getSeconds() >> 1) & 0x1F);
+    const dosDate = (((Math.max(1980, now.getFullYear()) - 1980) & 0x7F) << 9) | (((now.getMonth() + 1) & 0x0F) << 5) | (now.getDate() & 0x1F);
 
     const crcTable = new Uint32Array(256);
     for (let i = 0; i < 256; i++) {
@@ -328,9 +1036,23 @@ async function createZip(files) {
         return (crc ^ 0xFFFFFFFF) >>> 0;
     }
 
+    function getUniqueName(rawName) {
+        const key = rawName.toLowerCase();
+        if (!usedNames.has(key)) {
+            usedNames.set(key, 1);
+            return rawName;
+        }
+        const count = usedNames.get(key);
+        usedNames.set(key, count + 1);
+        const dot = rawName.lastIndexOf('.');
+        if (dot === -1) return `${rawName}_${count}`;
+        return `${rawName.slice(0, dot)}_${count}${rawName.slice(dot)}`;
+    }
+
     for (let i = 0; i < files.length; i++) {
         const f = files[i];
-        const nameBytes = encoder.encode(f.name);
+        const safeName = getUniqueName(f.name);
+        const nameBytes = encoder.encode(safeName);
         const dataBuf = new Uint8Array(await f.blob.arrayBuffer());
         const crc = crc32(dataBuf);
         const size = dataBuf.length;
@@ -341,8 +1063,8 @@ async function createZip(files) {
         view.setUint16(4, 20, true);
         view.setUint16(6, 0x0800, true);
         view.setUint16(8, 0, true);
-        view.setUint16(10, 0, true);
-        view.setUint16(12, 0, true);
+        view.setUint16(10, dosTime, true);
+        view.setUint16(12, dosDate, true);
         view.setUint32(14, crc, true);
         view.setUint32(18, size, true);
         view.setUint32(22, size, true);
@@ -359,8 +1081,8 @@ async function createZip(files) {
         cview.setUint16(6, 20, true);
         cview.setUint16(8, 0x0800, true);
         cview.setUint16(10, 0, true);
-        cview.setUint16(12, 0, true);
-        cview.setUint16(14, 0, true);
+        cview.setUint16(12, dosTime, true);
+        cview.setUint16(14, dosDate, true);
         cview.setUint32(16, crc, true);
         cview.setUint32(20, size, true);
         cview.setUint32(24, size, true);
