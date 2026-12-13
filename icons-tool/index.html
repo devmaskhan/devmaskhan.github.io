@@ -3,157 +3,229 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Icon Watermark Remover</title>
-    <script src="https://cloudflare.com"></script>
+    <title>Fast Batch Watermark Remover</title>
     <style>
-        body { font-family: 'Segoe UI', sans-serif; background: #f0f4f8; color: #222; text-align: center; padding: 20px; }
-        .container { max-width: 900px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h1 { color: #00796b; margin-bottom: 5px; }
-        .upload-box { border: 2px dashed #00796b; padding: 40px; border-radius: 10px; background: #e0f2f1; cursor: pointer; margin: 20px 0; transition: 0.2s; }
-        .upload-box:hover { background: #b2dfdb; }
-        .controls { margin: 20px 0; display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; align-items: center; }
-        button { background: #00796b; color: white; border: none; padding: 12px 24px; font-size: 16px; border-radius: 6px; cursor: pointer; font-weight: bold; }
-        button:hover { background: #004d40; }
-        button:disabled { background: #ccc; cursor: not-allowed; }
-        .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 15px; margin-top: 25px; }
-        .card { border: 1px solid #ddd; border-radius: 8px; padding: 8px; background: #fafafa; }
-        .card img { width: 100%; height: auto; border-radius: 4px; }
+        body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
+        .box { max-width: 850px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
+        .drop-zone { border: 2px dashed #00d2ff; padding: 35px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; }
+        .drop-zone:hover { background: #2f2f46; }
+        .bar { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; align-items: center; }
+        input, select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
+        button { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        button:disabled { background: #555; color: #888; cursor: not-allowed; }
+        #dlBtn { background: #00e676; display: none; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px; margin-top: 20px; }
+        .item { background: #1e1e2e; padding: 8px; border-radius: 6px; }
+        .item img { width: 100%; border-radius: 4px; display: block; }
+        .item span { font-size: 11px; color: #aaa; word-break: break-all; display: block; margin-top: 5px; }
     </style>
 </head>
 <body>
 
-<div class="container">
-    <h1>✨ Unlimited Watermark Remover</h1>
-    <p>एक साथ जितनी चाहें उतनी आइकन/फोटो चुनें — कोई लिमिट नहीं!</p>
-
-    <div class="upload-box" onclick="document.getElementById('fileInput').click()">
-        <strong>यहाँ क्लिक करें और अपने सभी आइकन/फोटो चुनें</strong>
-        <input type="file" id="fileInput" multiple accept="image/*" style="display:none">
+<div class="box">
+    <h2>⚡ Batch Watermark Remover (No Limit)</h2>
+    <div class="drop-zone" onclick="document.getElementById('files').click()">
+        📁 यहाँ क्लिक करें और अपनी सभी फोटो एक साथ चुनें
+        <input type="file" id="files" multiple accept="image/*" style="display:none">
     </div>
 
-    <div class="controls">
-        <label>कोने का साइज़ (%): 
-            <input type="number" id="boxSize" value="8" min="2" max="25" style="width: 60px; padding: 6px; border-radius: 4px; border: 1px solid #ccc;">
-        </label>
-        <label>स्थान: 
-            <select id="cornerPos" style="padding: 6px; border-radius: 4px; border: 1px solid #ccc;">
+    <div class="bar">
+        <label>कोने का साइज़ (%): <input type="number" id="size" value="7" min="2" max="25" style="width:55px;"></label>
+        <label>कोना: 
+            <select id="pos">
                 <option value="br">नीचे दाईं तरफ (Bottom-Right)</option>
                 <option value="bl">नीचे बाईं तरफ (Bottom-Left)</option>
                 <option value="tr">ऊपर दाईं तरफ (Top-Right)</option>
                 <option value="tl">ऊपर बाईं तरफ (Top-Left)</option>
             </select>
         </label>
-        <button id="processBtn" disabled>वॉटरमार्क हटाएं</button>
-        <button id="downloadAllBtn" style="display:none; background:#2e7d32;">सभी डाउनलोड करें (.ZIP)</button>
+        <button id="runBtn" disabled>वॉटरमार्क हटाएं</button>
+        <button id="dlBtn">सभी डाउनलोड करें (.ZIP)</button>
     </div>
 
-    <div id="status" style="font-weight:bold; color:#00796b; margin-top: 10px;"></div>
-    <div class="gallery" id="gallery"></div>
+    <div id="msg" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
+    <div class="grid" id="grid"></div>
 </div>
 
 <script>
-    const fileInput = document.getElementById('fileInput');
-    const processBtn = document.getElementById('processBtn');
-    const downloadAllBtn = document.getElementById('downloadAllBtn');
-    const gallery = document.getElementById('gallery');
-    const status = document.getElementById('status');
-    let selectedFiles = [];
-    let processedImages = [];
+const filesInput = document.getElementById('files');
+const runBtn = document.getElementById('runBtn');
+const dlBtn = document.getElementById('dlBtn');
+const grid = document.getElementById('grid');
+const msg = document.getElementById('msg');
 
-    fileInput.addEventListener('change', (e) => {
-        selectedFiles = Array.from(e.target.files);
-        if (selectedFiles.length > 0) {
-            status.innerText = `${selectedFiles.length} फोटो चुनी गई हैं।`;
-            processBtn.disabled = false;
-            downloadAllBtn.style.display = 'none';
-            gallery.innerHTML = '';
-        }
-    });
+let fileList = [];
+let results = [];
 
-    processBtn.addEventListener('click', async () => {
-        processBtn.disabled = true;
-        processedImages = [];
-        gallery.innerHTML = '';
-        const sizePercent = parseFloat(document.getElementById('boxSize').value) / 100;
-        const pos = document.getElementById('cornerPos').value;
+filesInput.onchange = (e) => {
+    fileList = Array.from(e.target.files);
+    if (fileList.length) {
+        msg.innerText = `${fileList.length} फोटो तैयार हैं।`;
+        runBtn.disabled = false;
+        dlBtn.style.display = 'none';
+        grid.innerHTML = '';
+    }
+};
 
-        for (let i = 0; i < selectedFiles.length; i++) {
-            status.innerText = `प्रोसेस हो रहा है: ${i + 1} / ${selectedFiles.length}...`;
-            const file = selectedFiles[i];
-            const cleanDataUrl = await removeWatermark(file, sizePercent, pos);
-            processedImages.push({ name: file.name, dataUrl: cleanDataUrl });
+runBtn.onclick = async () => {
+    runBtn.disabled = true;
+    results = [];
+    grid.innerHTML = '';
+    const pct = parseFloat(document.getElementById('size').value) / 100;
+    const pos = document.getElementById('pos').value;
 
-            const card = document.createElement('div');
-            card.className = 'card';
-            card.innerHTML = `<img src="${cleanDataUrl}"><p style="font-size:11px; margin:5px 0 0; word-break:break-all;">${file.name}</p>`;
-            gallery.appendChild(card);
-        }
+    for (let i = 0; i < fileList.length; i++) {
+        msg.innerText = `काम चल रहा है: ${i + 1} / ${fileList.length}`;
+        const blob = await cleanImage(fileList[i], pct, pos);
+        const name = fileList[i].name.replace(/\.[^/.]+$/, "") + ".png";
+        results.push({ name, blob });
 
-        status.innerText = `सभी ${selectedFiles.length} फोटो बिल्कुल साफ हो गई हैं!`;
-        processBtn.disabled = false;
-        downloadAllBtn.style.display = 'inline-block';
-    });
-
-    function removeWatermark(file, sizePercent, pos) {
-        return new Promise((resolve) => {
-            const img = new Image();
-            img.onload = () => {
-                const canvas = document.createElement('canvas');
-                const ctx = canvas.getContext('2d');
-                canvas.width = img.width;
-                canvas.height = img.height;
-                ctx.drawImage(img, 0, 0);
-
-                const w = Math.floor(img.width * sizePercent);
-                const h = Math.floor(img.height * sizePercent);
-                let x = 0, y = 0;
-
-                if (pos === 'br') { x = img.width - w; y = img.height - h; }
-                else if (pos === 'bl') { x = 0; y = img.height - h; }
-                else if (pos === 'tr') { x = img.width - w; y = 0; }
-                else if (pos === 'tl') { x = 0; y = 0; }
-
-                const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-                const data = imgData.data;
-
-                for (let row = y; row < y + h; row++) {
-                    for (let col = x; col < x + w; col++) {
-                        const srcRow = (pos.startsWith('b')) ? Math.max(0, y - (row - y) - 2) : Math.min(img.height - 1, y + h + (y + h - row) + 2);
-                        const srcCol = (pos.endsWith('r')) ? Math.max(0, x - (col - x) - 2) : Math.min(img.width - 1, x + w + (x + w - col) + 2);
-
-                        const targetIdx = (row * canvas.width + col) * 4;
-                        const srcIdx = (srcRow * canvas.width + srcCol) * 4;
-
-                        data[targetIdx] = data[srcIdx];
-                        data[targetIdx + 1] = data[srcIdx + 1];
-                        data[targetIdx + 2] = data[srcIdx + 2];
-                    }
-                }
-                ctx.putImageData(imgData, 0, 0);
-
-                ctx.filter = 'blur(1.5px)';
-                ctx.drawImage(canvas, x, y, w, h, x, y, w, h);
-                ctx.filter = 'none';
-
-                resolve(canvas.toDataURL('image/png'));
-            };
-            img.src = URL.createObjectURL(file);
-        });
+        const url = URL.createObjectURL(blob);
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<img src="${url}"><span>${name}</span>`;
+        grid.appendChild(div);
     }
 
-    downloadAllBtn.addEventListener('click', async () => {
-        const zip = new JSZip();
-        processedImages.forEach(item => {
-            const base64Data = item.dataUrl.split(',')[1];
-            zip.file("clean_" + item.name, base64Data, { base64: true });
-        });
-        const content = await zip.generateAsync({ type: "blob" });
-        const link = document.createElement('a');
-        link.href = URL.createObjectURL(content);
-        link.download = "clean_icons.zip";
-        link.click();
-    });
-</script>
+    msg.innerText = `✅ सभी ${fileList.length} फोटो बिल्कुल साफ हो गई हैं!`;
+    runBtn.disabled = false;
+    dlBtn.style.display = 'inline-block';
+};
 
+function cleanImage(file, pct, pos) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const c = document.createElement('canvas');
+            const ctx = c.getContext('2d');
+            c.width = img.width;
+            c.height = img.height;
+            ctx.drawImage(img, 0, 0);
+
+            const w = Math.max(10, Math.floor(img.width * pct));
+            const h = Math.max(10, Math.floor(img.height * pct));
+            let x = 0, y = 0;
+
+            if (pos === 'br') { x = img.width - w; y = img.height - h; }
+            else if (pos === 'bl') { x = 0; y = img.height - h; }
+            else if (pos === 'tr') { x = img.width - w; y = 0; }
+            else if (pos === 'tl') { x = 0; y = 0; }
+
+            const imgData = ctx.getImageData(0, 0, c.width, c.height);
+            const d = imgData.data;
+
+            // स्मूथ ग्रेडिएंट और नेबरहुड इनपेंटिंग (ताकि कोई जोड़ या धब्बा न दिखे)
+            for (let r = 0; r < h; r++) {
+                for (let col = 0; col < w; col++) {
+                    const curY = y + r;
+                    const curX = x + col;
+
+                    // ऊपर/नीचे और बाएं/दाएं के साफ पिक्सेल निकालना
+                    const refY = pos.startsWith('b') ? Math.max(0, y - 3 - Math.floor(r * 0.3)) : Math.min(img.height - 1, y + h + 3 + Math.floor((h - r) * 0.3));
+                    const refX = pos.endsWith('r') ? Math.max(0, x - 3 - Math.floor(col * 0.3)) : Math.min(img.width - 1, x + w + 3 + Math.floor((w - col) * 0.3));
+
+                    const idx = (curY * c.width + curX) * 4;
+                    const idxY = (refY * c.width + curX) * 4;
+                    const idxX = (curY * c.width + refX) * 4;
+
+                    // दोनों तरफ के रंगों का औसत लेकर प्राकृतिक बैकग्राउंड बनाना
+                    const weightY = (pos.startsWith('b') ? (h - r) : r) / h;
+                    const weightX = (pos.endsWith('r') ? (w - col) : col) / w;
+                    const totalW = weightX + weightY || 1;
+
+                    d[idx]     = (d[idxY] * weightY + d[idxX] * weightX) / totalW;
+                    d[idx + 1] = (d[idxY + 1] * weightY + d[idxX + 1] * weightX) / totalW;
+                    d[idx + 2] = (d[idxY + 2] * weightY + d[idxX + 2] * weightX) / totalW;
+                }
+            }
+            ctx.putImageData(imgData, 0, 0);
+
+            // किनारों को हल्का स्मूथ ब्लेंड करना
+            const tempC = document.createElement('canvas');
+            tempC.width = w + 8; tempC.height = h + 8;
+            const tCtx = tempC.getContext('2d');
+            tCtx.filter = 'blur(2px)';
+            tCtx.drawImage(c, Math.max(0, x - 4), Math.max(0, y - 4), w + 8, h + 8, 0, 0, w + 8, h + 8);
+            ctx.drawImage(tempC, 4, 4, w, h, x, y, w, h);
+
+            c.toBlob(resolve, 'image/png');
+        };
+        img.src = URL.createObjectURL(file);
+    });
+}
+
+// इन-बिल्ट ZIP जनरेटर (बिना किसी बाहरी इंटरनेट लिंक के काम करता है)
+dlBtn.onclick = async () => {
+    msg.innerText = "ZIP फाइल बन रही है...";
+    const zipBlob = await createZip(results);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = "clean_photos.zip";
+    a.click();
+    msg.innerText = "✅ ZIP डाउनलोड हो गई!";
+};
+
+async function createZip(files) {
+    const encoder = new TextEncoder();
+    const parts = [];
+    const centralDir = [];
+    let offset = 0;
+
+    for (const f of files) {
+        const data = new Uint8Array(await f.blob.arrayBuffer());
+        const nameBytes = encoder.encode(f.name);
+        const crc = crc32(data);
+
+        const header = new Uint8Array(30 + nameBytes.length);
+        const view = new DataView(header.buffer);
+        view.setUint32(0, 0x04034b50, true);
+        view.setUint16(4, 20, true);
+        view.setUint32(14, crc, true);
+        view.setUint32(18, data.length, true);
+        view.setUint32(22, data.length, true);
+        view.setUint16(26, nameBytes.length, true);
+        header.set(nameBytes, 30);
+
+        parts.push(header, data);
+
+        const cd = new Uint8Array(46 + nameBytes.length);
+        const cdView = new DataView(cd.buffer);
+        cdView.setUint32(0, 0x02014b50, true);
+        cdView.setUint16(4, 20, true);
+        cdView.setUint16(6, 20, true);
+        cdView.setUint32(16, crc, true);
+        cdView.setUint32(20, data.length, true);
+        cdView.setUint32(24, data.length, true);
+        cdView.setUint16(28, nameBytes.length, true);
+        cdView.setUint32(42, offset, true);
+        cd.set(nameBytes, 46);
+
+        centralDir.push(cd);
+        offset += header.length + data.length;
+    }
+
+    const cdSize = centralDir.reduce((a, b) => a + b.length, 0);
+    const eocd = new Uint8Array(22);
+    const eocdView = new DataView(eocd.buffer);
+    eocdView.setUint32(0, 0x06054b50, true);
+    eocdView.setUint16(8, files.length, true);
+    eocdView.setUint16(10, files.length, true);
+    eocdView.setUint32(12, cdSize, true);
+    eocdView.setUint32(16, offset, true);
+
+    return new Blob([...parts, ...centralDir, eocd], { type: 'application/zip' });
+}
+
+function crc32(buf) {
+    let crc = -1;
+    for (let i = 0; i < buf.length; i++) {
+        crc ^= buf[i];
+        for (let j = 0; j < 8; j++) {
+            crc = (crc >>> 1) ^ (crc & 1 ? 0xedb88320 : 0);
+        }
+    }
+    return (crc ^ -1) >>> 0;
+}
+</script>
 </body>
 </html>
