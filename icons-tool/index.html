@@ -1,22 +1,18 @@
 <!DOCTYPE html>
-<html lang="hi">
+<html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Batch Watermark Remover</title>
     <style>
         body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
-        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; position: relative; }
-        .drop-zone { position: relative; border: 2px dashed #00d2ff; padding: 35px 20px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; user-select: none; }
-        .drop-zone:hover, .drop-zone.dragover { background: #2f2f46; border-color: #00e676; }
-        .btn-group { margin-top: 12px; display: flex; justify-content: center; gap: 10px; position: relative; z-index: 2; }
-        .pick-btn { background: #3b3b54; color: #fff; border: 1px solid #00d2ff; padding: 8px 16px; font-size: 14px; border-radius: 5px; cursor: pointer; }
-        .pick-btn:hover { background: #00d2ff; color: #000; }
-        .sr-file-input { position: fixed; left: -9999px; top: 0; width: 1px; height: 1px; opacity: 0; }
+        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
+        .drop-zone { border: 2px dashed #00d2ff; padding: 35px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; }
+        .drop-zone:hover { background: #2f2f46; }
         .bar { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; align-items: center; }
-        input[type="number"], select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
-        button.action-btn { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
-        button.action-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
+        input, select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
+        button { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        button:disabled { background: #555; color: #888; cursor: not-allowed; }
         #dlBtn { background: #00e676; display: none; }
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; margin-top: 20px; }
         .item { background: #1e1e2e; padding: 10px; border-radius: 6px; }
@@ -28,17 +24,10 @@
 
 <div class="box">
     <h2>✨ Batch Watermark Remover (No Limit)</h2>
-
-    <div class="drop-zone" id="dropZone">
-        <div>📁 Drag & Drop Photos or Folders Here</div>
-        <div class="btn-group">
-            <button type="button" class="pick-btn" id="selectFilesBtn">Select Photos</button>
-            <button type="button" class="pick-btn" id="selectFolderBtn">Select Folder</button>
-        </div>
+    <div class="drop-zone" onclick="document.getElementById('files').click()">
+        📁 Click here to select all your images at once
+        <input type="file" id="files" multiple accept="image/*" style="display:none">
     </div>
-
-    <input type="file" id="files" class="sr-file-input" multiple accept="image/*,.jpg,.jpeg,.png,.webp">
-    <input type="file" id="folderInput" class="sr-file-input" webkitdirectory directory multiple>
 
     <div class="bar">
         <label>Corner Area (%): 
@@ -55,8 +44,8 @@
                 <option value="tl">Top-Left</option>
             </select>
         </label>
-        <button class="action-btn" id="runBtn" disabled>Remove Watermarks</button>
-        <button class="action-btn" id="dlBtn">Download All (.ZIP)</button>
+        <button id="runBtn" disabled>Remove Watermarks</button>
+        <button id="dlBtn">Download All (.ZIP)</button>
     </div>
 
     <div id="msg" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
@@ -64,11 +53,7 @@
 </div>
 
 <script>
-const dropZone = document.getElementById('dropZone');
 const filesInput = document.getElementById('files');
-const folderInput = document.getElementById('folderInput');
-const selectFilesBtn = document.getElementById('selectFilesBtn');
-const selectFolderBtn = document.getElementById('selectFolderBtn');
 const runBtn = document.getElementById('runBtn');
 const dlBtn = document.getElementById('dlBtn');
 const grid = document.getElementById('grid');
@@ -76,161 +61,175 @@ const msg = document.getElementById('msg');
 
 let fileList = [];
 let results = [];
-let previewUrls = [];
 
-if (location.protocol === 'file:') {
-    msg.innerText = "नोट: यदि फ़ाइल सेलेक्ट या ड्रॉप काम न करे, तो इसे Local Server (http://localhost) पर खोलें।";
-}
-
-['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
-    window.addEventListener(eventName, e => e.preventDefault(), false);
-    document.addEventListener(eventName, e => e.preventDefault(), false);
-});
-
-selectFilesBtn.addEventListener('click', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    filesInput.click();
-});
-
-selectFolderBtn.addEventListener('click', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    folderInput.click();
-});
-
-dropZone.addEventListener('click', function() {
-    filesInput.click();
-});
-
-dropZone.addEventListener('dragenter', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    dropZone.classList.add('dragover');
-});
-
-dropZone.addEventListener('dragover', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
-    dropZone.classList.add('dragover');
-});
-
-dropZone.addEventListener('dragleave', function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    if (!dropZone.contains(e.relatedTarget)) {
-        dropZone.classList.remove('dragover');
-    }
-});
-
-dropZone.addEventListener('drop', async function(e) {
-    e.preventDefault();
-    e.stopPropagation();
-    dropZone.classList.remove('dragover');
-    msg.innerText = "Scanning dropped items...";
-
-    const dt = e.dataTransfer;
-    if (!dt) {
-        msg.innerText = "ड्रॉप डेटा नहीं मिला। कृपया 'Select Photos' बटन से चुनें।";
-        return;
-    }
-
-    let allFiles = [];
-    if (dt.items && dt.items.length > 0 && typeof dt.items[0].webkitGetAsEntry === 'function') {
-        const entries = [];
-        for (let i = 0; i < dt.items.length; i++) {
-            const entry = dt.items[i].webkitGetAsEntry();
-            if (entry) entries.push(entry);
-        }
-        for (let i = 0; i < entries.length; i++) {
-            const extracted = await readEntry(entries[i], "");
-            allFiles = allFiles.concat(extracted);
-        }
-    }
-
-    if (allFiles.length === 0 && dt.files && dt.files.length > 0) {
-        allFiles = Array.from(dt.files);
-    }
-
-    handleFiles(allFiles);
-});
-
-function readEntry(entry, basePath) {
-    return new Promise(function(resolve) {
-        const currentPath = basePath ? `${basePath}/${entry.name}` : entry.name;
-        if (entry.isFile) {
-            entry.file(function(file) {
-                file._relPath = currentPath;
-                resolve([file]);
-            }, function() { resolve([]); });
-        } else if (entry.isDirectory) {
-            const dirReader = entry.createReader();
-            let entries = [];
-            function readBatch() {
-                dirReader.readEntries(async function(batch) {
-                    if (!batch.length) {
-                        let res = [];
-                        for (let i = 0; i < entries.length; i++) {
-                            res = res.concat(await readEntry(entries[i], currentPath));
-                        }
-                        resolve(res);
-                    } else {
-                        entries = entries.concat(Array.from(batch));
-                        readBatch();
-                    }
-                }, function() { resolve([]); });
-            }
-            readBatch();
-        } else {
-            resolve([]);
-        }
-    });
-}
-
-filesInput.addEventListener('change', function(e) {
-    handleFiles(Array.from(e.target.files || []));
-    e.target.value = '';
-});
-
-folderInput.addEventListener('change', function(e) {
-    handleFiles(Array.from(e.target.files || []));
-    e.target.value = '';
-});
-
-function clearPreviews() {
-    previewUrls.forEach(u => URL.revokeObjectURL(u));
-    previewUrls = [];
-    grid.innerHTML = '';
-}
-
-function handleFiles(files) {
-    const validImages = files.filter(function(file) {
-        return (file.type && file.type.startsWith('image/')) || /\.(jpg|jpeg|png|webp)\$/i.test(file.name);
-    });
-    clearPreviews();
-    results = [];
-    if (validImages.length > 0) {
-        fileList = validImages;
-        msg.innerText = fileList.length + " image(s) selected.";
+filesInput.onchange = (e) => {
+    fileList = Array.from(e.target.files);
+    if (fileList.length) {
+        msg.innerText = `${fileList.length} image(s) selected.`;
         runBtn.disabled = false;
         dlBtn.style.display = 'none';
-    } else {
-        fileList = [];
-        runBtn.disabled = true;
-        msg.innerText = files.length > 0
-            ? "चुनी गई फ़ाइलों में कोई वैध इमेज (JPG, PNG, WEBP) नहीं मिली।"
-            : "कोई फ़ाइल नहीं मिली। कृपया ब्राउज़र में खोलकर या लोकल सर्वर से प्रयास करें।";
+        grid.innerHTML = '';
     }
-}
+};
 
-runBtn.onclick = async function() {
+runBtn.onclick = async () => {
     runBtn.disabled = true;
     results = [];
-    clearPreviews();
-
-    const areaPercent = Math.min(0.5, Math.max(0.01, parseFloat(document.getElementById('areaSize').value) / 100 || 0.14));
-    const threshold = parseInt(document.getElementById('thresh').value, 10) || 180;
+    grid.innerHTML = '';
+    const areaPercent = parseFloat(document.getElementById('areaSize').value) / 100;
+    const threshold = parseInt(document.getElementById('thresh').value);
     const pos = document.getElementById('pos').value;
 
-    for (let i = 0; i < fileList.length; i
+    for (let i = 0; i < fileList.length; i++) {
+        msg.innerText = `Processing: ${i + 1} / ${fileList.length}...`;
+        const originalFile = fileList[i];
+        const blob = await smartClean(originalFile, areaPercent, threshold, pos);
+        
+        const exactName = originalFile.name;
+        results.push({ name: exactName, blob });
+
+        const url = URL.createObjectURL(blob);
+        const div = document.createElement('div');
+        div.className = 'item';
+        div.innerHTML = `<img src="${url}" onclick="window.open('${url}')" title="Click to preview full size"><span>${exactName}</span>`;
+        grid.appendChild(div);
+    }
+
+    msg.innerText = `✅ Done! All ${fileList.length} image(s) cleaned in original format & quality.`;
+    runBtn.disabled = false;
+    dlBtn.style.display = 'inline-block';
+};
+
+function smartClean(file, areaPercent, threshold, pos) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const c = document.createElement('canvas');
+            const ctx = c.getContext('2d');
+            c.width = img.naturalWidth || img.width;
+            c.height = img.naturalHeight || img.height;
+            ctx.drawImage(img, 0, 0, c.width, c.height);
+
+            const roiW = Math.max(40, Math.floor(c.width * areaPercent));
+            const roiH = Math.max(40, Math.floor(c.height * areaPercent));
+            let startX = 0, startY = 0;
+
+            if (pos === 'br') { startX = c.width - roiW; startY = c.height - roiH; }
+            else if (pos === 'bl') { startX = 0; startY = c.height - roiH; }
+            else if (pos === 'tr') { startX = c.width - roiW; startY = 0; }
+            else if (pos === 'tl') { startX = 0; startY = 0; }
+
+            const imgData = ctx.getImageData(startX, startY, roiW, roiH);
+            const d = imgData.data;
+            const totalPixels = roiW * roiH;
+            const mask = new Uint8Array(totalPixels);
+
+            let avgLum = 0;
+            for (let i = 0; i < totalPixels; i++) {
+                const idx = i * 4;
+                avgLum += (d[idx] * 0.299 + d[idx+1] * 0.587 + d[idx+2] * 0.114);
+            }
+            avgLum /= totalPixels;
+
+            for (let y = 2; y < roiH - 2; y++) {
+                for (let x = 2; x < roiW - 2; x++) {
+                    const i = y * roiW + x;
+                    const idx = i * 4;
+                    const lum = d[idx] * 0.299 + d[idx+1] * 0.587 + d[idx+2] * 0.114;
+
+                    if (lum > threshold || (lum - avgLum > 42 && lum > 135)) {
+                        mask[i] = 1;
+                    }
+                }
+            }
+
+            const expandedMask = new Uint8Array(mask);
+            for (let pass = 0; pass < 3; pass++) {
+                const temp = new Uint8Array(expandedMask);
+                for (let y = 1; y < roiH - 1; y++) {
+                    for (let x = 1; x < roiW - 1; x++) {
+                        const i = y * roiW + x;
+                        if (temp[i] === 1) {
+                            expandedMask[i - 1] = 1;
+                            expandedMask[i + 1] = 1;
+                            expandedMask[i - roiW] = 1;
+                            expandedMask[i + roiW] = 1;
+                        }
+                    }
+                }
+            }
+
+            let remaining = true;
+            let safety = 0;
+            while (remaining && safety < 60) {
+                remaining = false;
+                safety++;
+                const nextMask = new Uint8Array(expandedMask);
+
+                for (let y = 1; y < roiH - 1; y++) {
+                    for (let x = 1; x < roiW - 1; x++) {
+                        const i = y * roiW + x;
+                        if (expandedMask[i] === 1) {
+                            remaining = true;
+                            let r = 0, g = 0, b = 0, count = 0;
+                            for (let dy = -1; dy <= 1; dy++) {
+                                for (let dx = -1; dx <= 1; dx++) {
+                                    if (dx === 0 && dy === 0) continue;
+                                    const ni = (y + dy) * roiW + (x + dx);
+                                    if (expandedMask[ni] === 0) {
+                                        const nIdx = ni * 4;
+                                        r += d[nIdx];
+                                        g += d[nIdx + 1];
+                                        b += d[nIdx + 2];
+                                        count++;
+                                    }
+                                }
+                            }
+                            if (count >= 2) {
+                                const idx = i * 4;
+                                d[idx] = r / count;
+                                d[idx + 1] = g / count;
+                                d[idx + 2] = b / count;
+                                nextMask[i] = 0;
+                            }
+                        }
+                    }
+                }
+                expandedMask.set(nextMask);
+            }
+
+            ctx.putImageData(imgData, startX, startY);
+
+            const ext = file.name.split('.').pop().toLowerCase();
+            let mimeType = 'image/jpeg';
+            if (ext === 'png' || file.type === 'image/png') {
+                mimeType = 'image/png';
+            } else if (ext === 'webp' || file.type === 'image/webp') {
+                mimeType = 'image/webp';
+            } else if (ext === 'jpg' || ext === 'jpeg' || file.type === 'image/jpeg') {
+                mimeType = 'image/jpeg';
+            }
+
+            c.toBlob(resolve, mimeType, 1.0);
+        };
+        img.src = URL.createObjectURL(file);
+    });
+}
+
+dlBtn.onclick = async () => {
+    msg.innerText = "Creating ZIP file...";
+    const zipBlob = await createZip(results);
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = "clean_photos.zip";
+    a.click();
+    msg.innerText = "✅ ZIP Downloaded!";
+};
+
+async function createZip(files) {
+    const encoder = new TextEncoder();
+    const parts = [];
+    const centralDir = [];
+    let offset = 0;
+
+    for (const f of files) {
