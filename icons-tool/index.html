@@ -3,14 +3,14 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batch Watermark Remover (Drag & Drop + Folder Support)</title>
+    <title>Batch Watermark Remover</title>
     <style>
-        body { font-family: 'Segoe UI', Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
-        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
+        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
         .drop-zone { 
             border: 2px dashed #00d2ff; 
-            padding: 45px 20px; 
-            border-radius: 10px; 
+            padding: 35px 20px; 
+            border-radius: 8px; 
             background: #232334; 
             cursor: pointer; 
             margin: 15px 0; 
@@ -18,36 +18,41 @@
             transition: all 0.2s ease;
         }
         .drop-zone:hover, .drop-zone.dragover { 
-            background: #2f2f4a; 
+            background: #2f2f46; 
             border-color: #00e676; 
-            transform: scale(1.01);
         }
+        .btn-group { margin-top: 12px; display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+        .pick-btn { background: #3b3b54; color: #fff; border: 1px solid #00d2ff; padding: 8px 16px; font-size: 14px; border-radius: 5px; cursor: pointer; }
+        .pick-btn:hover { background: #00d2ff; color: #000; }
         .bar { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; align-items: center; }
-        input, select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; background: #fff; color: #000; }
-        button { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 6px; cursor: pointer; transition: 0.2s; }
-        button:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
-        button:disabled { background: #555; color: #888; cursor: not-allowed; }
+        input[type="number"], select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; background: #fff; color: #000; }
+        button.action-btn { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        button.action-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
         #dlBtn { background: #00e676; display: none; }
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
-        .item { background: #1e1e2e; padding: 10px; border-radius: 8px; }
+        .item { background: #1e1e2e; padding: 10px; border-radius: 6px; }
         .item img { width: 100%; height: 150px; object-fit: cover; border-radius: 4px; display: block; cursor: pointer; }
-        .item span { font-size: 12px; color: #aaa; word-break: break-all; display: block; margin-top: 6px; }
+        .item span { font-size: 11px; color: #aaa; word-break: break-all; display: block; margin-top: 5px; }
     </style>
 </head>
 <body>
 
 <div class="box">
-    <h2>✨ Batch Watermark Remover (Drag & Drop)</h2>
+    <h2>✨ Batch Watermark Remover (No Limit)</h2>
     
     <div class="drop-zone" id="dropZone">
-        📁 <strong>Drag & Drop Photos or Folders Here</strong><br>
-        <span style="font-size: 14px; color: #aaa;">or click here to select files from your computer</span>
+        <div>📁 <strong>Drag & Drop Photos or Folders Here</strong></div>
+        <div class="btn-group">
+            <button type="button" class="pick-btn" id="selectFilesBtn">Select Photos</button>
+            <button type="button" class="pick-btn" id="selectFolderBtn">Select Folder</button>
+        </div>
         <input type="file" id="files" multiple accept="image/*" style="display:none">
+        <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none">
     </div>
 
     <div class="bar">
         <label>Corner Area (%): 
-            <input type="number" id="areaSize" value="14" min="5" max="35" style="width:60px;" title="Keep between 10% and 25%">
+            <input type="number" id="areaSize" value="14" min="5" max="35" style="width:60px;" title="Set between 10% and 20%">
         </label>
         <label>Sensitivity: 
             <input type="number" id="thresh" value="180" min="100" max="245" style="width:65px;" title="Lower value removes fainter watermarks">
@@ -60,17 +65,20 @@
                 <option value="tl">Top-Left</option>
             </select>
         </label>
-        <button id="runBtn" disabled>Remove Watermarks</button>
-        <button id="dlBtn">Download All (.ZIP)</button>
+        <button class="action-btn" id="runBtn" disabled>Remove Watermarks</button>
+        <button class="action-btn" id="dlBtn">Download All (.ZIP)</button>
     </div>
 
-    <div id="msg" style="color:#00d2ff; font-weight:bold; margin:12px 0;"></div>
+    <div id="msg" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
     <div class="grid" id="grid"></div>
 </div>
 
 <script>
 const dropZone = document.getElementById('dropZone');
 const filesInput = document.getElementById('files');
+const folderInput = document.getElementById('folderInput');
+const selectFilesBtn = document.getElementById('selectFilesBtn');
+const selectFolderBtn = document.getElementById('selectFolderBtn');
 const runBtn = document.getElementById('runBtn');
 const dlBtn = document.getElementById('dlBtn');
 const grid = document.getElementById('grid');
@@ -79,9 +87,18 @@ const msg = document.getElementById('msg');
 let fileList = [];
 let results = [];
 
-// Prevent browser from opening dropped files in a new tab
 window.addEventListener('dragover', (e) => e.preventDefault());
 window.addEventListener('drop', (e) => e.preventDefault());
+
+selectFilesBtn.onclick = (e) => {
+    e.stopPropagation();
+    filesInput.click();
+};
+
+selectFolderBtn.onclick = (e) => {
+    e.stopPropagation();
+    folderInput.click();
+};
 
 dropZone.onclick = () => filesInput.click();
 
@@ -94,11 +111,10 @@ dropZone.addEventListener('dragleave', () => {
     dropZone.classList.remove('dragover');
 });
 
-// Handle both individual files and entire folders on drop
 dropZone.addEventListener('drop', async (e) => {
     e.preventDefault();
     dropZone.classList.remove('dragover');
-    msg.innerText = "⏳ Scanning dropped files/folders...";
+    msg.innerText = "Scanning dropped items...";
 
     const items = e.dataTransfer.items;
     let allFiles = [];
@@ -110,8 +126,8 @@ dropZone.addEventListener('drop', async (e) => {
             if (entry) entries.push(entry);
         }
         for (const entry of entries) {
-            const filesFromEntry = await readEntry(entry);
-            allFiles = allFiles.concat(filesFromEntry);
+            const extracted = await readEntry(entry);
+            allFiles = allFiles.concat(extracted);
         }
     } else {
         allFiles = Array.from(e.dataTransfer.files);
@@ -120,7 +136,6 @@ dropZone.addEventListener('drop', async (e) => {
     handleFiles(allFiles);
 });
 
-// Recursively read folders
 function readEntry(entry) {
     return new Promise((resolve) => {
         if (entry.isFile) {
@@ -131,11 +146,11 @@ function readEntry(entry) {
             const readBatch = () => {
                 dirReader.readEntries(async (batch) => {
                     if (!batch.length) {
-                        let results = [];
+                        let res = [];
                         for (const subEntry of entries) {
-                            results = results.concat(await readEntry(subEntry));
+                            res = res.concat(await readEntry(subEntry));
                         }
-                        resolve(results);
+                        resolve(res);
                     } else {
                         entries = entries.concat(Array.from(batch));
                         readBatch();
@@ -149,9 +164,8 @@ function readEntry(entry) {
     });
 }
 
-filesInput.onchange = (e) => {
-    handleFiles(Array.from(e.target.files));
-};
+filesInput.onchange = (e) => handleFiles(Array.from(e.target.files));
+folderInput.onchange = (e) => handleFiles(Array.from(e.target.files));
 
 function handleFiles(files) {
     const validImages = files.filter(file => 
@@ -160,12 +174,12 @@ function handleFiles(files) {
 
     if (validImages.length > 0) {
         fileList = validImages;
-        msg.innerText = `✅ ${fileList.length} image(s) loaded. Click 'Remove Watermarks' to start.`;
+        msg.innerText = `${fileList.length} image(s) selected.`;
         runBtn.disabled = false;
         dlBtn.style.display = 'none';
         grid.innerHTML = '';
     } else {
-        msg.innerText = `⚠️ No valid images found. Please drop JPG, PNG, or WEBP files.`;
+        msg.innerText = "No valid image files found.";
     }
 }
 
@@ -178,12 +192,12 @@ runBtn.onclick = async () => {
     const pos = document.getElementById('pos').value;
 
     for (let i = 0; i < fileList.length; i++) {
-        msg.innerText = `⏳ Processing: ${i + 1} / ${fileList.length}...`;
+        msg.innerText = `Processing: ${i + 1} / ${fileList.length}...`;
         const originalFile = fileList[i];
         const blob = await smartClean(originalFile, areaPercent, threshold, pos);
         
         const exactName = originalFile.name;
-        results.push({ name: exactName, blob });
+        results.push({ name: exactName, blob: blob });
 
         const url = URL.createObjectURL(blob);
         const div = document.createElement('div');
@@ -192,7 +206,7 @@ runBtn.onclick = async () => {
         grid.appendChild(div);
     }
 
-    msg.innerText = `🎉 Done! All ${fileList.length} image(s) cleaned in original format & quality.`;
+    msg.innerText = `✅ Done! All ${fileList.length} image(s) cleaned in original format & quality.`;
     runBtn.disabled = false;
     dlBtn.style.display = 'inline-block';
 };
@@ -231,18 +245,3 @@ function smartClean(file, areaPercent, threshold, pos) {
 
             for (let y = 2; y < roiH - 2; y++) {
                 for (let x = 2; x < roiW - 2; x++) {
-                    const i = y * roiW + x;
-                    const idx = i * 4;
-                    const lum = d[idx] * 0.299 + d[idx+1] * 0.587 + d[idx+2] * 0.114;
-
-                    if (lum > threshold || (lum - avgLum > 42 && lum > 135)) {
-                        mask[i] = 1;
-                    }
-                }
-            }
-
-            const expandedMask = new Uint8Array(mask);
-            for (let pass = 0; pass < 3; pass++) {
-                const temp = new Uint8Array(expandedMask);
-                for (let y = 1; y < roiH - 1; y++) {
-                    for (let x = 1; x < roiW - 1; x++) {
