@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batch Watermark Remover (Drag & Drop)</title>
+    <title>Batch Watermark Remover (Drag & Drop + Folder Support)</title>
     <style>
         body { font-family: 'Segoe UI', Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
         .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
@@ -40,8 +40,8 @@
     <h2>✨ Batch Watermark Remover (Drag & Drop)</h2>
     
     <div class="drop-zone" id="dropZone">
-        📁 <strong>Drag & Drop all your photos here</strong><br>
-        <span style="font-size: 14px; color: #aaa;">or click here to select files</span>
+        📁 <strong>Drag & Drop Photos or Folders Here</strong><br>
+        <span style="font-size: 14px; color: #aaa;">or click here to select files from your computer</span>
         <input type="file" id="files" multiple accept="image/*" style="display:none">
     </div>
 
@@ -79,10 +79,12 @@ const msg = document.getElementById('msg');
 let fileList = [];
 let results = [];
 
-// Open file picker on click
+// Prevent browser from opening dropped files in a new tab
+window.addEventListener('dragover', (e) => e.preventDefault());
+window.addEventListener('drop', (e) => e.preventDefault());
+
 dropZone.onclick = () => filesInput.click();
 
-// Drag & Drop events
 dropZone.addEventListener('dragover', (e) => {
     e.preventDefault();
     dropZone.classList.add('dragover');
@@ -92,27 +94,78 @@ dropZone.addEventListener('dragleave', () => {
     dropZone.classList.remove('dragover');
 });
 
-dropZone.addEventListener('drop', (e) => {
+// Handle both individual files and entire folders on drop
+dropZone.addEventListener('drop', async (e) => {
     e.preventDefault();
     dropZone.classList.remove('dragover');
-    handleFiles(e.dataTransfer.files);
+    msg.innerText = "⏳ Scanning dropped files/folders...";
+
+    const items = e.dataTransfer.items;
+    let allFiles = [];
+
+    if (items) {
+        const entries = [];
+        for (let i = 0; i < items.length; i++) {
+            const entry = items[i].webkitGetAsEntry();
+            if (entry) entries.push(entry);
+        }
+        for (const entry of entries) {
+            const filesFromEntry = await readEntry(entry);
+            allFiles = allFiles.concat(filesFromEntry);
+        }
+    } else {
+        allFiles = Array.from(e.dataTransfer.files);
+    }
+
+    handleFiles(allFiles);
 });
 
+// Recursively read folders
+function readEntry(entry) {
+    return new Promise((resolve) => {
+        if (entry.isFile) {
+            entry.file((file) => resolve([file]), () => resolve([]));
+        } else if (entry.isDirectory) {
+            const dirReader = entry.createReader();
+            let entries = [];
+            const readBatch = () => {
+                dirReader.readEntries(async (batch) => {
+                    if (!batch.length) {
+                        let results = [];
+                        for (const subEntry of entries) {
+                            results = results.concat(await readEntry(subEntry));
+                        }
+                        resolve(results);
+                    } else {
+                        entries = entries.concat(Array.from(batch));
+                        readBatch();
+                    }
+                }, () => resolve([]));
+            };
+            readBatch();
+        } else {
+            resolve([]);
+        }
+    });
+}
+
 filesInput.onchange = (e) => {
-    handleFiles(e.target.files);
+    handleFiles(Array.from(e.target.files));
 };
 
-// Filter and load only image files
 function handleFiles(files) {
-    const validImages = Array.from(files).filter(file => file.type.startsWith('image/'));
+    const validImages = files.filter(file => 
+        file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(file.name)
+    );
+
     if (validImages.length > 0) {
         fileList = validImages;
-        msg.innerText = `✅ ${fileList.length} image(s) selected. Click 'Remove Watermarks' to start.`;
+        msg.innerText = `✅ ${fileList.length} image(s) loaded. Click 'Remove Watermarks' to start.`;
         runBtn.disabled = false;
         dlBtn.style.display = 'none';
         grid.innerHTML = '';
     } else {
-        msg.innerText = `⚠️ Please drop only valid image files (JPG, PNG, WEBP).`;
+        msg.innerText = `⚠️ No valid images found. Please drop JPG, PNG, or WEBP files.`;
     }
 }
 
@@ -147,6 +200,7 @@ runBtn.onclick = async () => {
 function smartClean(file, areaPercent, threshold, pos) {
     return new Promise((resolve) => {
         const img = new Image();
+        const objectUrl = URL.createObjectURL(file);
         img.onload = () => {
             const c = document.createElement('canvas');
             const ctx = c.getContext('2d');
@@ -192,44 +246,3 @@ function smartClean(file, areaPercent, threshold, pos) {
                 const temp = new Uint8Array(expandedMask);
                 for (let y = 1; y < roiH - 1; y++) {
                     for (let x = 1; x < roiW - 1; x++) {
-                        const i = y * roiW + x;
-                        if (temp[i] === 1) {
-                            expandedMask[i - 1] = 1;
-                            expandedMask[i + 1] = 1;
-                            expandedMask[i - roiW] = 1;
-                            expandedMask[i + roiW] = 1;
-                        }
-                    }
-                }
-            }
-
-            let remaining = true;
-            let safety = 0;
-            while (remaining && safety < 60) {
-                remaining = false;
-                safety++;
-                const nextMask = new Uint8Array(expandedMask);
-
-                for (let y = 1; y < roiH - 1; y++) {
-                    for (let x = 1; x < roiW - 1; x++) {
-                        const i = y * roiW + x;
-                        if (expandedMask[i] === 1) {
-                            remaining = true;
-                            let r = 0, g = 0, b = 0, count = 0;
-                            for (let dy = -1; dy <= 1; dy++) {
-                                for (let dx = -1; dx <= 1; dx++) {
-                                    if (dx === 0 && dy === 0) continue;
-                                    const ni = (y + dy) * roiW + (x + dx);
-                                    if (expandedMask[ni] === 0) {
-                                        const nIdx = ni * 4;
-                                        r += d[nIdx];
-                                        g += d[nIdx + 1];
-                                        b += d[nIdx + 2];
-                                        count++;
-                                    }
-                                }
-                            }
-                            if (count >= 2) {
-                                const idx = i * 4;
-                                d[idx] = r / count;
-                                d[idx + 1] = g / count;
