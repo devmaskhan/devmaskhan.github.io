@@ -1,40 +1,56 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="hi">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batch Watermark Remover</title>
+    <title>Batch Watermark Remover (Drag & Drop)</title>
     <style>
-        body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
-        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
-        .drop-zone { border: 2px dashed #00d2ff; padding: 35px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; }
-        .drop-zone:hover { background: #2f2f46; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
+        .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 12px; box-shadow: 0 8px 24px rgba(0,0,0,0.3); }
+        .drop-zone { 
+            border: 2px dashed #00d2ff; 
+            padding: 45px 20px; 
+            border-radius: 10px; 
+            background: #232334; 
+            cursor: pointer; 
+            margin: 15px 0; 
+            font-size: 18px; 
+            transition: all 0.2s ease;
+        }
+        .drop-zone:hover, .drop-zone.dragover { 
+            background: #2f2f4a; 
+            border-color: #00e676; 
+            transform: scale(1.01);
+        }
         .bar { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; align-items: center; }
-        input, select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
-        button { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        input, select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; background: #fff; color: #000; }
+        button { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 6px; cursor: pointer; transition: 0.2s; }
+        button:hover:not(:disabled) { opacity: 0.9; transform: translateY(-1px); }
         button:disabled { background: #555; color: #888; cursor: not-allowed; }
         #dlBtn { background: #00e676; display: none; }
-        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; margin-top: 20px; }
-        .item { background: #1e1e2e; padding: 10px; border-radius: 6px; }
-        .item img { width: 100%; border-radius: 4px; display: block; cursor: pointer; }
-        .item span { font-size: 11px; color: #aaa; word-break: break-all; display: block; margin-top: 5px; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 15px; margin-top: 20px; }
+        .item { background: #1e1e2e; padding: 10px; border-radius: 8px; }
+        .item img { width: 100%; height: 150px; object-fit: cover; border-radius: 4px; display: block; cursor: pointer; }
+        .item span { font-size: 12px; color: #aaa; word-break: break-all; display: block; margin-top: 6px; }
     </style>
 </head>
 <body>
 
 <div class="box">
-    <h2>✨ Batch Watermark Remover (No Limit)</h2>
-    <div class="drop-zone" onclick="document.getElementById('files').click()">
-        📁 Click here to select all your images at once
+    <h2>✨ Batch Watermark Remover (Drag & Drop)</h2>
+    
+    <div class="drop-zone" id="dropZone">
+        📁 <strong>सभी फोटोज़ को यहाँ खींचकर छोड़ें (Drag & Drop)</strong><br>
+        <span style="font-size: 14px; color: #aaa;">या फाइल चुनने के लिए यहाँ क्लिक करें</span>
         <input type="file" id="files" multiple accept="image/*" style="display:none">
     </div>
 
     <div class="bar">
         <label>Corner Area (%): 
-            <input type="number" id="areaSize" value="14" min="5" max="30" style="width:60px;" title="Set between 10% and 20%">
+            <input type="number" id="areaSize" value="14" min="5" max="35" style="width:60px;" title="10% से 25% के बीच रखें">
         </label>
         <label>Sensitivity: 
-            <input type="number" id="thresh" value="180" min="100" max="245" style="width:65px;" title="Lower value removes fainter watermarks">
+            <input type="number" id="thresh" value="180" min="100" max="245" style="width:65px;" title="हल्के वॉटरमार्क के लिए कम वैल्यू रखें">
         </label>
         <label>Position: 
             <select id="pos">
@@ -48,11 +64,12 @@
         <button id="dlBtn">Download All (.ZIP)</button>
     </div>
 
-    <div id="msg" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
+    <div id="msg" style="color:#00d2ff; font-weight:bold; margin:12px 0;"></div>
     <div class="grid" id="grid"></div>
 </div>
 
 <script>
+const dropZone = document.getElementById('dropZone');
 const filesInput = document.getElementById('files');
 const runBtn = document.getElementById('runBtn');
 const dlBtn = document.getElementById('dlBtn');
@@ -62,15 +79,42 @@ const msg = document.getElementById('msg');
 let fileList = [];
 let results = [];
 
+// क्लिक करने पर फाइल पिकर खोलें
+dropZone.onclick = () => filesInput.click();
+
+// Drag & Drop इवेंट्स
+dropZone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    dropZone.classList.add('dragover');
+});
+
+dropZone.addEventListener('dragleave', () => {
+    dropZone.classList.remove('dragover');
+});
+
+dropZone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    handleFiles(e.dataTransfer.files);
+});
+
 filesInput.onchange = (e) => {
-    fileList = Array.from(e.target.files);
-    if (fileList.length) {
-        msg.innerText = `${fileList.length} image(s) selected.`;
+    handleFiles(e.target.files);
+};
+
+// केवल इमेज फाइलों को फ़िल्टर करके लोड करें
+function handleFiles(files) {
+    const validImages = Array.from(files).filter(file => file.type.startsWith('image/'));
+    if (validImages.length > 0) {
+        fileList = validImages;
+        msg.innerText = `✅ ${fileList.length} इमेज चुनी गई हैं। अब 'Remove Watermarks' पर क्लिक करें।`;
         runBtn.disabled = false;
         dlBtn.style.display = 'none';
         grid.innerHTML = '';
+    } else {
+        msg.innerText = `⚠️ कृपया केवल इमेज फाइलें (JPG, PNG, WEBP) ही डालें।`;
     }
-};
+}
 
 runBtn.onclick = async () => {
     runBtn.disabled = true;
@@ -81,7 +125,7 @@ runBtn.onclick = async () => {
     const pos = document.getElementById('pos').value;
 
     for (let i = 0; i < fileList.length; i++) {
-        msg.innerText = `Processing: ${i + 1} / ${fileList.length}...`;
+        msg.innerText = `⏳ प्रोसेस हो रहा है: ${i + 1} / ${fileList.length}...`;
         const originalFile = fileList[i];
         const blob = await smartClean(originalFile, areaPercent, threshold, pos);
         
@@ -91,11 +135,11 @@ runBtn.onclick = async () => {
         const url = URL.createObjectURL(blob);
         const div = document.createElement('div');
         div.className = 'item';
-        div.innerHTML = `<img src="${url}" onclick="window.open('${url}')" title="Click to preview full size"><span>${exactName}</span>`;
+        div.innerHTML = `<img src="${url}" onclick="window.open('${url}')" title="पूरी साइज़ में देखने के लिए क्लिक करें"><span>${exactName}</span>`;
         grid.appendChild(div);
     }
 
-    msg.innerText = `✅ Done! All ${fileList.length} image(s) cleaned in original format & quality.`;
+    msg.innerText = `🎉 हो गया! सभी ${fileList.length} इमेज साफ़ हो गई हैं।`;
     runBtn.disabled = false;
     dlBtn.style.display = 'inline-block';
 };
@@ -188,48 +232,3 @@ function smartClean(file, areaPercent, threshold, pos) {
                             if (count >= 2) {
                                 const idx = i * 4;
                                 d[idx] = r / count;
-                                d[idx + 1] = g / count;
-                                d[idx + 2] = b / count;
-                                nextMask[i] = 0;
-                            }
-                        }
-                    }
-                }
-                expandedMask.set(nextMask);
-            }
-
-            ctx.putImageData(imgData, startX, startY);
-
-            const ext = file.name.split('.').pop().toLowerCase();
-            let mimeType = 'image/jpeg';
-            if (ext === 'png' || file.type === 'image/png') {
-                mimeType = 'image/png';
-            } else if (ext === 'webp' || file.type === 'image/webp') {
-                mimeType = 'image/webp';
-            } else if (ext === 'jpg' || ext === 'jpeg' || file.type === 'image/jpeg') {
-                mimeType = 'image/jpeg';
-            }
-
-            c.toBlob(resolve, mimeType, 1.0);
-        };
-        img.src = URL.createObjectURL(file);
-    });
-}
-
-dlBtn.onclick = async () => {
-    msg.innerText = "Creating ZIP file...";
-    const zipBlob = await createZip(results);
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(zipBlob);
-    a.download = "clean_photos.zip";
-    a.click();
-    msg.innerText = "✅ ZIP Downloaded!";
-};
-
-async function createZip(files) {
-    const encoder = new TextEncoder();
-    const parts = [];
-    const centralDir = [];
-    let offset = 0;
-
-    for (const f of files) {
