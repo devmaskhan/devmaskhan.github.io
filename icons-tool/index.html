@@ -7,12 +7,15 @@
     <style>
         body { font-family: Arial, sans-serif; background: #1e1e2e; color: #fff; text-align: center; padding: 20px; margin: 0; }
         .box { max-width: 900px; margin: auto; background: #2a2a3c; padding: 25px; border-radius: 10px; }
-        .drop-zone { border: 2px dashed #00d2ff; padding: 35px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; }
-        .drop-zone:hover { background: #2f2f46; }
+        .drop-zone { border: 2px dashed #00d2ff; padding: 35px 20px; border-radius: 8px; background: #232334; cursor: pointer; margin: 15px 0; font-size: 18px; }
+        .drop-zone:hover, .drop-zone.dragover { background: #2f2f46; border-color: #00e676; }
+        .btn-group { margin-top: 12px; display: flex; justify-content: center; gap: 10px; }
+        .pick-btn { background: #3b3b54; color: #fff; border: 1px solid #00d2ff; padding: 8px 16px; font-size: 14px; border-radius: 5px; cursor: pointer; }
+        .pick-btn:hover { background: #00d2ff; color: #000; }
         .bar { display: flex; justify-content: center; gap: 15px; flex-wrap: wrap; margin: 15px 0; align-items: center; }
-        input, select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
-        button { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
-        button:disabled { background: #555; color: #888; cursor: not-allowed; }
+        input[type="number"], select { padding: 8px; border-radius: 5px; border: none; font-size: 15px; }
+        button.action-btn { background: #00d2ff; color: #000; font-weight: bold; border: none; padding: 12px 22px; font-size: 16px; border-radius: 5px; cursor: pointer; }
+        button.action-btn:disabled { background: #555; color: #888; cursor: not-allowed; }
         #dlBtn { background: #00e676; display: none; }
         .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 15px; margin-top: 20px; }
         .item { background: #1e1e2e; padding: 10px; border-radius: 6px; }
@@ -24,9 +27,14 @@
 
 <div class="box">
     <h2>✨ Batch Watermark Remover (No Limit)</h2>
-    <div class="drop-zone" onclick="document.getElementById('files').click()">
-        📁 Click here to select all your images at once
+    <div class="drop-zone" id="dropZone">
+        <div>📁 Drag & Drop Photos or Folders Here</div>
+        <div class="btn-group">
+            <button type="button" class="pick-btn" id="selectFilesBtn">Select Photos</button>
+            <button type="button" class="pick-btn" id="selectFolderBtn">Select Folder</button>
+        </div>
         <input type="file" id="files" multiple accept="image/*" style="display:none">
+        <input type="file" id="folderInput" webkitdirectory directory multiple style="display:none">
     </div>
 
     <div class="bar">
@@ -44,8 +52,8 @@
                 <option value="tl">Top-Left</option>
             </select>
         </label>
-        <button id="runBtn" disabled>Remove Watermarks</button>
-        <button id="dlBtn">Download All (.ZIP)</button>
+        <button class="action-btn" id="runBtn" disabled>Remove Watermarks</button>
+        <button class="action-btn" id="dlBtn">Download All (.ZIP)</button>
     </div>
 
     <div id="msg" style="color:#00d2ff; font-weight:bold; margin:10px 0;"></div>
@@ -53,7 +61,11 @@
 </div>
 
 <script>
+const dropZone = document.getElementById('dropZone');
 const filesInput = document.getElementById('files');
+const folderInput = document.getElementById('folderInput');
+const selectFilesBtn = document.getElementById('selectFilesBtn');
+const selectFolderBtn = document.getElementById('selectFolderBtn');
 const runBtn = document.getElementById('runBtn');
 const dlBtn = document.getElementById('dlBtn');
 const grid = document.getElementById('grid');
@@ -62,17 +74,86 @@ const msg = document.getElementById('msg');
 let fileList = [];
 let results = [];
 
-filesInput.onchange = (e) => {
-    fileList = Array.from(e.target.files);
-    if (fileList.length) {
-        msg.innerText = `${fileList.length} image(s) selected.`;
+window.addEventListener('dragover', function(e) { e.preventDefault(); });
+window.addEventListener('drop', function(e) { e.preventDefault(); });
+
+selectFilesBtn.onclick = function(e) { e.stopPropagation(); filesInput.click(); };
+selectFolderBtn.onclick = function(e) { e.stopPropagation(); folderInput.click(); };
+dropZone.onclick = function() { filesInput.click(); };
+
+dropZone.ondragover = function(e) { e.preventDefault(); dropZone.classList.add('dragover'); };
+dropZone.ondragleave = function() { dropZone.classList.remove('dragover'); };
+
+dropZone.ondrop = async function(e) {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    msg.innerText = "Scanning dropped items...";
+    const items = e.dataTransfer.items;
+    let allFiles = [];
+
+    if (items) {
+        const entries = [];
+        for (let i = 0; i < items.length; i++) {
+            const entry = items[i].webkitGetAsEntry();
+            if (entry) entries.push(entry);
+        }
+        for (let i = 0; i < entries.length; i++) {
+            const extracted = await readEntry(entries[i]);
+            allFiles = allFiles.concat(extracted);
+        }
+    } else {
+        allFiles = Array.from(e.dataTransfer.files);
+    }
+    handleFiles(allFiles);
+};
+
+function readEntry(entry) {
+    return new Promise(function(resolve) {
+        if (entry.isFile) {
+            entry.file(function(file) { resolve([file]); }, function() { resolve([]); });
+        } else if (entry.isDirectory) {
+            const dirReader = entry.createReader();
+            let entries = [];
+            function readBatch() {
+                dirReader.readEntries(async function(batch) {
+                    if (!batch.length) {
+                        let res = [];
+                        for (let i = 0; i < entries.length; i++) {
+                            res = res.concat(await readEntry(entries[i]));
+                        }
+                        resolve(res);
+                    } else {
+                        entries = entries.concat(Array.from(batch));
+                        readBatch();
+                    }
+                }, function() { resolve([]); });
+            }
+            readBatch();
+        } else {
+            resolve([]);
+        }
+    });
+}
+
+filesInput.onchange = function(e) { handleFiles(Array.from(e.target.files)); };
+folderInput.onchange = function(e) { handleFiles(Array.from(e.target.files)); };
+
+function handleFiles(files) {
+    const validImages = files.filter(function(file) {
+        return file.type.startsWith('image/') || /\.(jpg|jpeg|png|webp)$/i.test(file.name);
+    });
+    if (validImages.length > 0) {
+        fileList = validImages;
+        msg.innerText = fileList.length + " image(s) selected.";
         runBtn.disabled = false;
         dlBtn.style.display = 'none';
         grid.innerHTML = '';
+    } else {
+        msg.innerText = "No valid image files found.";
     }
-};
+}
 
-runBtn.onclick = async () => {
+runBtn.onclick = async function() {
     runBtn.disabled = true;
     results = [];
     grid.innerHTML = '';
@@ -81,29 +162,36 @@ runBtn.onclick = async () => {
     const pos = document.getElementById('pos').value;
 
     for (let i = 0; i < fileList.length; i++) {
-        msg.innerText = `Processing: ${i + 1} / ${fileList.length}...`;
+        msg.innerText = "Processing: " + (i + 1) + " / " + fileList.length + "...";
         const originalFile = fileList[i];
         const blob = await smartClean(originalFile, areaPercent, threshold, pos);
-        
         const exactName = originalFile.name;
-        results.push({ name: exactName, blob });
+        results.push({ name: exactName, blob: blob });
 
         const url = URL.createObjectURL(blob);
         const div = document.createElement('div');
         div.className = 'item';
-        div.innerHTML = `<img src="${url}" onclick="window.open('${url}')" title="Click to preview full size"><span>${exactName}</span>`;
+        const imgEl = document.createElement('img');
+        imgEl.src = url;
+        imgEl.title = "Click to preview full size";
+        imgEl.onclick = function() { window.open(url); };
+        const spanEl = document.createElement('span');
+        spanEl.textContent = exactName;
+        div.appendChild(imgEl);
+        div.appendChild(spanEl);
         grid.appendChild(div);
     }
 
-    msg.innerText = `✅ Done! All ${fileList.length} image(s) cleaned in original format & quality.`;
+    msg.innerText = "✅ Done! All " + fileList.length + " image(s) cleaned in original format & quality.";
     runBtn.disabled = false;
     dlBtn.style.display = 'inline-block';
 };
 
 function smartClean(file, areaPercent, threshold, pos) {
-    return new Promise((resolve) => {
+    return new Promise(function(resolve) {
         const img = new Image();
-        img.onload = () => {
+        const objectUrl = URL.createObjectURL(file);
+        img.onload = function() {
             const c = document.createElement('canvas');
             const ctx = c.getContext('2d');
             c.width = img.naturalWidth || img.width;
@@ -136,7 +224,6 @@ function smartClean(file, areaPercent, threshold, pos) {
                     const i = y * roiW + x;
                     const idx = i * 4;
                     const lum = d[idx] * 0.299 + d[idx+1] * 0.587 + d[idx+2] * 0.114;
-
                     if (lum > threshold || (lum - avgLum > 42 && lum > 135)) {
                         mask[i] = 1;
                     }
@@ -202,21 +289,17 @@ function smartClean(file, areaPercent, threshold, pos) {
 
             const ext = file.name.split('.').pop().toLowerCase();
             let mimeType = 'image/jpeg';
-            if (ext === 'png' || file.type === 'image/png') {
-                mimeType = 'image/png';
-            } else if (ext === 'webp' || file.type === 'image/webp') {
-                mimeType = 'image/webp';
-            } else if (ext === 'jpg' || ext === 'jpeg' || file.type === 'image/jpeg') {
-                mimeType = 'image/jpeg';
-            }
+            if (ext === 'png' || file.type === 'image/png') mimeType = 'image/png';
+            else if (ext === 'webp' || file.type === 'image/webp') mimeType = 'image/webp';
 
+            URL.revokeObjectURL(objectUrl);
             c.toBlob(resolve, mimeType, 1.0);
         };
-        img.src = URL.createObjectURL(file);
+        img.src = objectUrl;
     });
 }
 
-dlBtn.onclick = async () => {
+dlBtn.onclick = async function() {
     msg.innerText = "Creating ZIP file...";
     const zipBlob = await createZip(results);
     const a = document.createElement('a');
@@ -228,8 +311,94 @@ dlBtn.onclick = async () => {
 
 async function createZip(files) {
     const encoder = new TextEncoder();
-    const parts = [];
-    const centralDir = [];
+    const parts = new Array();
+    const centralDir = new Array();
     let offset = 0;
 
-    for (const f of files) {
+    const crcTable = new Uint32Array(256);
+    for (let i = 0; i < 256; i++) {
+        let c = i;
+        for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
+        crcTable[i] = c;
+    }
+
+    function crc32(buf) {
+        let crc = 0xFFFFFFFF;
+        for (let i = 0; i < buf.length; i++) crc = crcTable[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
+        return (crc ^ 0xFFFFFFFF) >>> 0;
+    }
+
+    for (let i = 0; i < files.length; i++) {
+        const f = files[i];
+        const nameBytes = encoder.encode(f.name);
+        const dataBuf = new Uint8Array(await f.blob.arrayBuffer());
+        const crc = crc32(dataBuf);
+        const size = dataBuf.length;
+
+        const header = new Uint8Array(30 + nameBytes.length);
+        const view = new DataView(header.buffer);
+        view.setUint32(0, 0x04034b50, true);
+        view.setUint16(4, 20, true);
+        view.setUint16(6, 0x0800, true);
+        view.setUint16(8, 0, true);
+        view.setUint16(10, 0, true);
+        view.setUint16(12, 0, true);
+        view.setUint32(14, crc, true);
+        view.setUint32(18, size, true);
+        view.setUint32(22, size, true);
+        view.setUint16(26, nameBytes.length, true);
+        view.setUint16(28, 0, true);
+        header.set(nameBytes, 30);
+
+        parts.push(header, dataBuf);
+
+        const cdir = new Uint8Array(46 + nameBytes.length);
+        const cview = new DataView(cdir.buffer);
+        cview.setUint32(0, 0x02014b50, true);
+        cview.setUint16(4, 20, true);
+        cview.setUint16(6, 20, true);
+        cview.setUint16(8, 0x0800, true);
+        cview.setUint16(10, 0, true);
+        cview.setUint16(12, 0, true);
+        cview.setUint16(14, 0, true);
+        cview.setUint32(16, crc, true);
+        cview.setUint32(20, size, true);
+        cview.setUint32(24, size, true);
+        cview.setUint16(28, nameBytes.length, true);
+        cview.setUint16(30, 0, true);
+        cview.setUint16(32, 0, true);
+        cview.setUint16(34, 0, true);
+        cview.setUint16(36, 0, true);
+        cview.setUint32(38, 0, true);
+        cview.setUint32(42, offset, true);
+        cdir.set(nameBytes, 46);
+
+        centralDir.push(cdir);
+        offset += header.length + dataBuf.length;
+    }
+
+    const cdirOffset = offset;
+    let cdirSize = 0;
+    for (let i = 0; i < centralDir.length; i++) {
+        parts.push(centralDir[i]);
+        cdirSize += centralDir[i].length;
+    }
+
+    const eocd = new Uint8Array(22);
+    const eview = new DataView(eocd.buffer);
+    eview.setUint32(0, 0x06054b50, true);
+    eview.setUint16(4, 0, true);
+    eview.setUint16(6, 0, true);
+    eview.setUint16(8, files.length, true);
+    eview.setUint16(10, files.length, true);
+    eview.setUint32(12, cdirSize, true);
+    eview.setUint32(16, cdirOffset, true);
+    eview.setUint16(20, 0, true);
+    parts.push(eocd);
+
+    return new Blob(parts, { type: 'application/zip' });
+}
+</script>
+
+</body>
+</html>
