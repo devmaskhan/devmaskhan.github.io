@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batch Watermark Remover Pro v2 (Google Star Edition)</title>
+    <title>Google Star Watermark Remover Pro v2.1</title>
     <style>
         :root {
             --bg: #12121c;
@@ -25,7 +25,7 @@
             line-height: 1.4;
         }
         .box {
-            max-width: 1100px;
+            max-width: 1120px;
             margin: auto;
             background: var(--card);
             padding: 24px;
@@ -69,7 +69,7 @@
 
         .controls {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
             gap: 12px;
             background: var(--panel);
             padding: 16px;
@@ -274,8 +274,8 @@
 <body>
 
 <div class="box">
-    <h2>✨ Google Star Watermark Remover Pro v2</h2>
-    <div class="sub">Reverse-Alpha Star Un-Blending (Zero Blur on Dual Backgrounds) + Edge-Preserving Patch Inpaint</div>
+    <h2>✨ Google Star Watermark Remover Pro v2.1</h2>
+    <div class="sub">Reverse-Alpha Un-Blend + Star Curve Tuner + Auto Rim-Clean (Removes Outline Completely)</div>
 
     <div class="drop-zone" id="dropZone">
         <div style="font-size:17px; font-weight:600;">📁 Drag & Drop Photos or Folders Here</div>
@@ -291,9 +291,9 @@
         <div class="ctrl">
             <label>Removal Engine</label>
             <select id="engine">
-                <option value="star_unblend">Google Star Un-Blend (No Blur)</option>
-                <option value="star_patch">Google Star + Patch Inpaint</option>
-                <option value="auto_patch">Smart Light Logo + Patch Inpaint</option>
+                <option value="star_unblend">Google Star Un-Blend + Rim Clean</option>
+                <option value="star_patch">Google Star Full Patch Inpaint</option>
+                <option value="auto_patch">Smart Light Logo + Patch</option>
             </select>
         </div>
         <div class="ctrl">
@@ -323,12 +323,16 @@
             <input type="range" id="starScale" min="60" max="150" value="100">
         </div>
         <div class="ctrl">
+            <label>Star Curve Shape <strong id="curveVal">0.65</strong></label>
+            <input type="range" id="starCurve" min="50" max="80" value="65">
+        </div>
+        <div class="ctrl">
             <label>Star Opacity (0=Auto) <strong id="opVal">Auto</strong></label>
             <input type="range" id="starOpacity" min="0" max="90" value="0">
         </div>
         <div class="ctrl">
-            <label>Star Edge Trim (px) <strong id="trimVal">1px</strong></label>
-            <input type="range" id="edgeTrim" min="0" max="5" value="1">
+            <label>Rim Clean Width (px) <strong id="rimVal">2px</strong></label>
+            <input type="range" id="rimClean" min="0" max="5" value="2">
         </div>
         <div class="ctrl">
             <label>JPG/WebP Quality <strong id="qVal">95%</strong></label>
@@ -341,14 +345,14 @@
             <span>🔍 Live Corner Preview</span>
             <div class="preview-tools">
                 <label class="check-row">
-                    <input type="checkbox" id="showMask"> Show Detected Star Mask (Red)
+                    <input type="checkbox" id="showMask"> Show Star Mask (Red)
                 </label>
                 <select id="previewSelect"></select>
             </div>
         </div>
         <div class="preview-pair">
             <div class="preview-card">
-                <span id="beforeLabel">Original Corner</span>
+                <span>Original Corner</span>
                 <canvas id="prevBefore"></canvas>
             </div>
             <div class="preview-card">
@@ -407,8 +411,9 @@ function bindSlider(id, lbl, formatFn) {
 }
 bindSlider('areaSize', 'areaVal', v => v + '%');
 bindSlider('starScale', 'scaleVal', v => v + '%');
+bindSlider('starCurve', 'curveVal', v => (v / 100).toFixed(2));
 bindSlider('starOpacity', 'opVal', v => v == 0 ? 'Auto' : v + '%');
-bindSlider('edgeTrim', 'trimVal', v => v + 'px');
+bindSlider('rimClean', 'rimVal', v => v + 'px');
 bindSlider('quality', 'qVal', v => v + '%');
 
 ['engine', 'pos', 'showMask'].forEach(id => $(id).addEventListener('change', schedulePreview));
@@ -523,8 +528,9 @@ function getSettings() {
         outFmt: $('outFmt').value,
         areaFrac: parseFloat($('areaSize').value) / 100,
         starScale: parseFloat($('starScale').value) / 100,
-        starOpacity: parseFloat($('starOpacity').value) / 100, // 0 = auto
-        edgeTrim: parseInt($('edgeTrim').value, 10),
+        starCurve: parseFloat($('starCurve').value) / 100,
+        starOpacity: parseFloat($('starOpacity').value) / 100,
+        rimClean: parseInt($('rimClean').value, 10),
         quality: parseInt($('quality').value, 10) / 100,
         showMask: $('showMask').checked
     };
@@ -565,7 +571,7 @@ function loadImage(file) {
 function schedulePreview() {
     if (!fileList.length) return;
     clearTimeout(previewTimer);
-    previewTimer = setTimeout(updateLivePreview, 60);
+    previewTimer = setTimeout(updateLivePreview, 50);
 }
 
 async function updateLivePreview() {
@@ -612,7 +618,7 @@ async function updateLivePreview() {
         }
 
         $('afterLabel').textContent = info && info.alphaUsed
-            ? `Cleaned Result (Detected α ≈ ${Math.round(info.alphaUsed * 100)}%)`
+            ? `Cleaned Result (α ≈ ${Math.round(info.alphaUsed * 100)}%)`
             : 'Cleaned Result';
     } catch (err) {
         console.error(err);
@@ -649,16 +655,12 @@ function computeROI(imgW, imgH, cfg) {
    1. 4-POINT GOOGLE SPARKLE STAR TEMPLATE & AUTO-DETECTOR
    ============================================================ */
 
-// Evaluates smooth anti-aliased 4-point sparkle star alpha in [0,1]
-// Google Gemini/Flow sparkle matches superellipse |u|^0.58 + |v|^0.58 <= 1
-function evalStarAlpha(dx, dy, R, power = 0.58) {
+function evalStarAlpha(dx, dy, R, power) {
     const ax = Math.abs(dx) / R;
     const ay = Math.abs(dy) / R;
     if (ax > 1.15 || ay > 1.15) return 0;
 
-    // 3x3 supersampling for crisp anti-aliased edges
     let hits = 0;
-    const step = 1 / (3 * R);
     for (let sy = -1; sy <= 1; sy++) {
         const uy = Math.abs(dy + sy * 0.333) / R;
         const py = Math.pow(uy, power);
@@ -691,10 +693,8 @@ function buildLumAndSAT(d, W, H) {
     return { lum, sat, satW };
 }
 
-function detectGoogleStar(d, W, H, roi, shortSide, starScale) {
+function detectGoogleStar(d, W, H, roi, shortSide, starScale, power) {
     const { lum } = buildLumAndSAT(d, W, H);
-
-    // Typical Google Flow/Gemini star radius is ~2.2% to 3.4% of shortSide (diameter ~4.5%-6.8%)
     const baseR = Math.max(8, Math.round(shortSide * 0.024 * starScale));
     const radii = [
         Math.max(7, Math.round(baseR * 0.80)),
@@ -711,61 +711,43 @@ function detectGoogleStar(d, W, H, roi, shortSide, starScale) {
     let bestScore = -1e9;
     let best = { cx: (minX + maxX) >> 1, cy: (minY + maxY) >> 1, R: baseR };
 
-    // Coarse search (step 2) using star-vs-ring contrast (immune to 2-background straight edges!)
     for (const R of radii) {
-        const inPts = [];
-        const outPts = [];
+        const inPts = [], outPts = [];
         const lim = Math.ceil(R * 1.25);
 
         for (let dy = -lim; dy <= lim; dy += 2) {
             for (let dx = -lim; dx <= lim; dx += 2) {
-                const ax = Math.abs(dx) / R;
-                const ay = Math.abs(dy) / R;
-                const val = Math.pow(ax, 0.58) + Math.pow(ay, 0.58);
-                if (val <= 0.85) {
-                    inPts.push(dx, dy);
-                } else if (val >= 1.15 && val <= 1.75 && ax <= 1.2 && ay <= 1.2) {
-                    outPts.push(dx, dy);
-                }
+                const ax = Math.abs(dx) / R, ay = Math.abs(dy) / R;
+                const val = Math.pow(ax, power) + Math.pow(ay, power);
+                if (val <= 0.85) inPts.push(dx, dy);
+                else if (val >= 1.15 && val <= 1.75 && ax <= 1.2 && ay <= 1.2) outPts.push(dx, dy);
             }
         }
         if (inPts.length < 6 || outPts.length < 6) continue;
 
         const margin = Math.ceil(R * 0.6);
-        const sx0 = Math.max(minX, margin);
-        const sx1 = Math.min(maxX, W - margin - 1);
-        const sy0 = Math.max(minY, margin);
-        const sy1 = Math.min(maxY, H - margin - 1);
+        const sx0 = Math.max(minX, margin), sx1 = Math.min(maxX, W - margin - 1);
+        const sy0 = Math.max(minY, margin), sy1 = Math.min(maxY, H - margin - 1);
 
         for (let cy = sy0; cy <= sy1; cy += 2) {
             for (let cx = sx0; cx <= sx1; cx += 2) {
-                let inSum = 0, inN = 0;
+                let inSum = 0, inN = 0, outSum = 0, outN = 0;
                 for (let k = 0; k < inPts.length; k += 2) {
                     const x = cx + inPts[k], y = cy + inPts[k + 1];
-                    if (x >= 0 && x < W && y >= 0 && y < H) {
-                        inSum += lum[y * W + x];
-                        inN++;
-                    }
+                    if (x >= 0 && x < W && y >= 0 && y < H) { inSum += lum[y * W + x]; inN++; }
                 }
-                let outSum = 0, outN = 0;
                 for (let k = 0; k < outPts.length; k += 2) {
                     const x = cx + outPts[k], y = cy + outPts[k + 1];
-                    if (x >= 0 && x < W && y >= 0 && y < H) {
-                        outSum += lum[y * W + x];
-                        outN++;
-                    }
+                    if (x >= 0 && x < W && y >= 0 && y < H) { outSum += lum[y * W + x]; outN++; }
                 }
                 if (inN < 4 || outN < 4) continue;
                 const score = (inSum / inN) - (outSum / outN);
-                if (score > bestScore) {
-                    bestScore = score;
-                    best = { cx, cy, R };
-                }
+                if (score > bestScore) { bestScore = score; best = { cx, cy, R }; }
             }
         }
     }
 
-    // Fine 1-pixel refinement around best (cx, cy, R)
+    // Fine 1px refinement
     let refined = { ...best };
     let refinedScore = bestScore;
     for (let dR = -2; dR <= 2; dR++) {
@@ -774,9 +756,8 @@ function detectGoogleStar(d, W, H, roi, shortSide, starScale) {
         const lim = Math.ceil(R * 1.2);
         for (let dy = -lim; dy <= lim; dy++) {
             for (let dx = -lim; dx <= lim; dx++) {
-                const ax = Math.abs(dx) / R;
-                const ay = Math.abs(dy) / R;
-                const val = Math.pow(ax, 0.58) + Math.pow(ay, 0.58);
+                const ax = Math.abs(dx) / R, ay = Math.abs(dy) / R;
+                const val = Math.pow(ax, power) + Math.pow(ay, power);
                 if (val <= 0.88) inPts.push(dx, dy);
                 else if (val >= 1.12 && val <= 1.55 && ax <= 1.15 && ay <= 1.15) outPts.push(dx, dy);
             }
@@ -795,15 +776,12 @@ function detectGoogleStar(d, W, H, roi, shortSide, starScale) {
                 }
                 if (inN < 5 || outN < 5) continue;
                 const score = (inSum / inN) - (outSum / outN);
-                if (score > refinedScore) {
-                    refinedScore = score;
-                    refined = { cx, cy, R };
-                }
+                if (score > refinedScore) { refinedScore = score; refined = { cx, cy, R }; }
             }
         }
     }
 
-    // Estimate opacity alpha from (L_in - L_out) / (255 - L_out)
+    // Estimate alpha
     let estAlpha = 0.5;
     {
         const { cx, cy, R } = refined;
@@ -812,10 +790,9 @@ function detectGoogleStar(d, W, H, roi, shortSide, starScale) {
         for (let dy = -lim; dy <= lim; dy++) {
             for (let dx = -lim; dx <= lim; dx++) {
                 const ax = Math.abs(dx) / R, ay = Math.abs(dy) / R;
-                const val = Math.pow(ax, 0.58) + Math.pow(ay, 0.58);
+                const val = Math.pow(ax, power) + Math.pow(ay, power);
                 if (val <= 0.72) {
                     const x = cx + dx, y = cy + dy;
-                    // Sample corresponding nearest ring pixel along same radial direction
                     const len = Math.hypot(dx, dy) || 1;
                     const ox = Math.round(cx + (dx / len) * (R * 1.18));
                     const oy = Math.round(cy + (dy / len) * (R * 1.18));
@@ -839,7 +816,7 @@ function detectGoogleStar(d, W, H, roi, shortSide, starScale) {
 }
 
 /* ============================================================
-   2. EDGE-PRESERVING PATCH INPAINTING (NO BLUR!)
+   2. EDGE-PRESERVING PATCH INPAINTING (NO BLUR)
    ============================================================ */
 
 function patchInpaint(d, W, H, binMask) {
@@ -850,12 +827,11 @@ function patchInpaint(d, W, H, binMask) {
     for (let i = 0; i < total; i++) if (unfilled[i]) remaining++;
     if (remaining === 0) return;
 
-    const half = 2; // 5x5 patch
-    const searchRad = 18;
+    const half = 2;
+    const searchRad = 16;
     const maxLoops = W + H;
 
     for (let step = 0; step < maxLoops && remaining > 0; step++) {
-        // Find current boundary pixels (unfilled pixels touching at least 2 known pixels)
         const boundary = [];
         for (let y = 0; y < H; y++) {
             const row = y * W;
@@ -876,15 +852,12 @@ function patchInpaint(d, W, H, binMask) {
             }
         }
         if (!boundary.length) break;
-
-        // Fill pixels with MOST known neighbors first (preserves edges!)
         boundary.sort((a, b) => b.knownN - a.knownN);
 
         for (let b = 0; b < boundary.length; b++) {
             const { i, x, y } = boundary[b];
             if (!unfilled[i]) continue;
 
-            // Collect known offsets in 5x5 patch around (x,y)
             const kOff = [];
             for (let dy = -half; dy <= half; dy++) {
                 const py = y + dy;
@@ -904,18 +877,14 @@ function patchInpaint(d, W, H, binMask) {
             let bestR = d[i * 4], bestG = d[i * 4 + 1], bestB = d[i * 4 + 2];
             let found = false;
 
-            const sy0 = Math.max(half, y - searchRad);
-            const sy1 = Math.min(H - 1 - half, y + searchRad);
-            const sx0 = Math.max(half, x - searchRad);
-            const sx1 = Math.min(W - 1 - half, x + searchRad);
+            const sy0 = Math.max(half, y - searchRad), sy1 = Math.min(H - 1 - half, y + searchRad);
+            const sx0 = Math.max(half, x - searchRad), sx1 = Math.min(W - 1 - half, x + searchRad);
 
-            // Search clean neighborhood for best matching patch (step 2 for speed, then refine)
             let bestSX = -1, bestSY = -1;
             for (let sy = sy0; sy <= sy1; sy += 2) {
                 for (let sx = sx0; sx <= sx1; sx += 2) {
                     if (binMask[sy * W + sx]) continue;
-                    let ssd = 0;
-                    let valid = true;
+                    let ssd = 0, valid = true;
                     for (let k = 0; k < kOff.length; k += 5) {
                         const tx = sx + kOff[k], ty = sy + kOff[k + 1];
                         const ti = ty * W + tx;
@@ -935,7 +904,6 @@ function patchInpaint(d, W, H, binMask) {
                 }
             }
 
-            // 1px refinement around best match
             if (found) {
                 for (let dy = -1; dy <= 1; dy++) {
                     const sy = bestSY + dy;
@@ -963,12 +931,11 @@ function patchInpaint(d, W, H, binMask) {
                         }
                     }
                 }
-                const p0 = (bestSY * W + bestSX) * 4;
                 if (bestR === d[i * 4] && bestG === d[i * 4 + 1] && bestB === d[i * 4 + 2]) {
+                    const p0 = (bestSY * W + bestSX) * 4;
                     bestR = d[p0]; bestG = d[p0 + 1]; bestB = d[p0 + 2];
                 }
             } else {
-                // Fallback to immediate known neighbors if search area is fully masked
                 let rs = 0, gs = 0, bs = 0, c = 0;
                 for (let k = 0; k < kOff.length; k += 5) {
                     rs += kOff[k + 2]; gs += kOff[k + 3]; bs += kOff[k + 4]; c++;
@@ -987,7 +954,7 @@ function patchInpaint(d, W, H, binMask) {
 }
 
 /* ============================================================
-   3. MAIN CORNER PROCESSOR
+   3. MAIN CORNER PROCESSOR (WITH AUTO RIM-CLEAN)
    ============================================================ */
 
 function processCorner(imgData, roi, cfg, shortSide) {
@@ -997,31 +964,31 @@ function processCorner(imgData, roi, cfg, shortSide) {
     const total = W * H;
 
     if (cfg.engine === 'star_unblend' || cfg.engine === 'star_patch') {
-        const star = detectGoogleStar(d, W, H, roi, shortSide, cfg.starScale);
+        const star = detectGoogleStar(d, W, H, roi, shortSide, cfg.starScale, cfg.starCurve);
         const alphaStrength = cfg.starOpacity > 0 ? cfg.starOpacity : star.estAlpha;
         const floatMask = new Float32Array(total);
-        const clippedMask = new Uint8Array(total);
+        const patchMask = new Uint8Array(total);
 
-        const R = star.R + cfg.edgeTrim * 0.6;
-        const lim = Math.ceil(R + 3);
+        const R = star.R;
+        const lim = Math.ceil(R + cfg.rimClean + 3);
 
+        // Step 1: Reverse-Alpha un-blend inside the star
         for (let dy = -lim; dy <= lim; dy++) {
             const y = star.cy + dy;
             if (y < 0 || y >= H) continue;
             for (let dx = -lim; dx <= lim; dx++) {
                 const x = star.cx + dx;
                 if (x < 0 || x >= W) continue;
-                const shape = evalStarAlpha(dx, dy, R, 0.58);
-                if (shape > 0.01) {
-                    const i = y * W + x;
-                    floatMask[i] = shape;
+                const shape = evalStarAlpha(dx, dy, R, cfg.starCurve);
+                const i = y * W + x;
 
+                if (shape > 0.01) {
+                    floatMask[i] = shape;
                     if (cfg.engine === 'star_unblend') {
                         const a = Math.min(0.90, shape * alphaStrength);
                         const p = i * 4;
-                        // If pixel is clipped to pure white inside star, mark for patch fallback
                         if (d[p] >= 252 && d[p + 1] >= 252 && d[p + 2] >= 252 && a > 0.35) {
-                            clippedMask[i] = 1;
+                            patchMask[i] = 1;
                         } else {
                             const inv = 1 / (1 - a);
                             d[p]     = Math.max(0, Math.min(255, Math.round((d[p]     - 255 * a) * inv)));
@@ -1029,18 +996,55 @@ function processCorner(imgData, roi, cfg, shortSide) {
                             d[p + 2] = Math.max(0, Math.min(255, Math.round((d[p + 2] - 255 * a) * inv)));
                         }
                     } else {
-                        if (shape > 0.12) clippedMask[i] = 1;
+                        if (shape > 0.10) patchMask[i] = 1;
                     }
                 }
             }
         }
 
-        // Run edge-preserving patch inpaint ONLY on clipped pixels (or full star in star_patch mode)
-        patchInpaint(d, W, H, clippedMask);
+        // Step 2: Auto Rim-Clean (marks ONLY the thin 1-2px star outline ring, keeping interior 100% sharp!)
+        if (cfg.engine === 'star_unblend' && cfg.rimClean > 0) {
+            const rimBand = new Uint8Array(total);
+            for (let y = 1; y < H - 1; y++) {
+                const row = y * W;
+                for (let x = 1; x < W - 1; x++) {
+                    const i = row + x;
+                    const m = floatMask[i];
+                    // Detect boundary pixels where star edge meets background
+                    if (m > 0.02 && m < 0.98) {
+                        rimBand[i] = 1;
+                    } else if (m >= 0.98) {
+                        if (floatMask[i - 1] < 0.5 || floatMask[i + 1] < 0.5 || floatMask[i - W] < 0.5 || floatMask[i + W] < 0.5) {
+                            rimBand[i] = 1;
+                        }
+                    }
+                }
+            }
+
+            // Dilate rimBand by (rimClean - 1) px to cover faint JPEG/anti-alias halo
+            const temp = new Uint8Array(total);
+            for (let p = 1; p < cfg.rimClean; p++) {
+                temp.set(rimBand);
+                for (let y = 1; y < H - 1; y++) {
+                    const row = y * W;
+                    for (let x = 1; x < W - 1; x++) {
+                        const i = row + x;
+                        if (temp[i]) continue;
+                        if (temp[i - 1] || temp[i + 1] || temp[i - W] || temp[i + W]) rimBand[i] = 1;
+                    }
+                }
+            }
+
+            for (let i = 0; i < total; i++) {
+                if (rimBand[i]) patchMask[i] = 1;
+            }
+        }
+
+        patchInpaint(d, W, H, patchMask);
         return { mask: floatMask, alphaUsed: alphaStrength };
     }
 
-    // Engine 3: Smart Light Logo + Edge-Preserving Patch Inpaint
+    // Engine 3: Smart Light Logo + Patch
     const { lum, sat, satW } = buildLumAndSAT(d, W, H);
     const binMask = new Uint8Array(total);
     const floatMask = new Float32Array(total);
@@ -1058,15 +1062,12 @@ function processCorner(imgData, roi, cfg, shortSide) {
             const r = d[p], g = d[p + 1], b = d[p + 2];
             const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
             const satVal = maxC === 0 ? 0 : (maxC - minC) / maxC;
-            if (lum[i] - localBg > 18 && satVal < 0.25 && lum[i] > 90) {
-                binMask[i] = 1;
-            }
+            if (lum[i] - localBg > 18 && satVal < 0.25 && lum[i] > 90) binMask[i] = 1;
         }
     }
 
-    // Dilate by edgeTrim
     const temp = new Uint8Array(total);
-    for (let pass = 0; pass < Math.max(1, cfg.edgeTrim); pass++) {
+    for (let pass = 0; pass < Math.max(1, cfg.rimClean); pass++) {
         temp.set(binMask);
         for (let y = 1; y < H - 1; y++) {
             const row = y * W;
