@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Batch Watermark Remover Pro</title>
+    <title>Batch Watermark Remover Pro v2 (Google Star Edition)</title>
     <style>
         :root {
             --bg: #12121c;
@@ -25,7 +25,7 @@
             line-height: 1.4;
         }
         .box {
-            max-width: 1080px;
+            max-width: 1100px;
             margin: auto;
             background: var(--card);
             padding: 24px;
@@ -37,7 +37,7 @@
 
         .drop-zone {
             border: 2px dashed var(--accent);
-            padding: 28px 18px;
+            padding: 26px 18px;
             border-radius: 10px;
             background: var(--panel);
             cursor: pointer;
@@ -69,7 +69,7 @@
 
         .controls {
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
             gap: 12px;
             background: var(--panel);
             padding: 16px;
@@ -96,6 +96,16 @@
             color: var(--text);
             font-size: 13px;
         }
+        .check-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--text);
+            cursor: pointer;
+            user-select: none;
+        }
+        .check-row input { accent-color: var(--accent); width: 16px; height: 16px; }
 
         .preview-box {
             display: none;
@@ -114,13 +124,19 @@
             font-size: 13px;
             color: var(--muted);
         }
+        .preview-tools {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
         .preview-header select {
             background: var(--card);
             color: var(--text);
             border: 1px solid #3c3c58;
             padding: 5px 8px;
             border-radius: 5px;
-            max-width: 260px;
+            max-width: 240px;
         }
         .preview-pair {
             display: grid;
@@ -141,9 +157,10 @@
         }
         .preview-card canvas {
             max-width: 100%;
-            max-height: 220px;
+            max-height: 240px;
             border-radius: 4px;
             border: 1px solid #2e2e44;
+            image-rendering: pixelated;
         }
 
         .actions {
@@ -257,8 +274,8 @@
 <body>
 
 <div class="box">
-    <h2>✨ Batch Watermark Remover Pro</h2>
-    <div class="sub">100% Client-Side • Sensitivity up to 200 • Original / JPG / WebP / PNG Export</div>
+    <h2>✨ Google Star Watermark Remover Pro v2</h2>
+    <div class="sub">Reverse-Alpha Star Un-Blending (Zero Blur on Dual Backgrounds) + Edge-Preserving Patch Inpaint</div>
 
     <div class="drop-zone" id="dropZone">
         <div style="font-size:17px; font-weight:600;">📁 Drag & Drop Photos or Folders Here</div>
@@ -272,21 +289,20 @@
 
     <div class="controls">
         <div class="ctrl">
-            <label>Position</label>
-            <select id="pos">
-                <option value="br">Bottom-Right</option>
-                <option value="bl">Bottom-Left</option>
-                <option value="tr">Top-Right</option>
-                <option value="tl">Top-Left</option>
+            <label>Removal Engine</label>
+            <select id="engine">
+                <option value="star_unblend">Google Star Un-Blend (No Blur)</option>
+                <option value="star_patch">Google Star + Patch Inpaint</option>
+                <option value="auto_patch">Smart Light Logo + Patch Inpaint</option>
             </select>
         </div>
         <div class="ctrl">
-            <label>Detection Mode</label>
-            <select id="mode">
-                <option value="light">White / Light Logo (Best)</option>
-                <option value="auto">Smart Auto (Light & Dark)</option>
-                <option value="dark">Dark Logo</option>
-                <option value="box">Full Corner Box (Force)</option>
+            <label>Position</label>
+            <select id="pos">
+                <option value="br">Bottom-Right (Google Default)</option>
+                <option value="bl">Bottom-Left</option>
+                <option value="tr">Top-Right</option>
+                <option value="tl">Top-Left</option>
             </select>
         </div>
         <div class="ctrl">
@@ -299,20 +315,20 @@
             </select>
         </div>
         <div class="ctrl">
-            <label>Corner Width % <strong id="wVal">12%</strong></label>
-            <input type="range" id="areaW" min="3" max="35" value="12">
+            <label>Search Area % <strong id="areaVal">10%</strong></label>
+            <input type="range" id="areaSize" min="5" max="22" value="10">
         </div>
         <div class="ctrl">
-            <label>Corner Height % <strong id="hVal">12%</strong></label>
-            <input type="range" id="areaH" min="3" max="35" value="12">
+            <label>Star Size Scale <strong id="scaleVal">100%</strong></label>
+            <input type="range" id="starScale" min="60" max="150" value="100">
         </div>
         <div class="ctrl">
-            <label>Sensitivity <strong id="sVal">90</strong></label>
-            <input type="range" id="sens" min="10" max="200" value="90">
+            <label>Star Opacity (0=Auto) <strong id="opVal">Auto</strong></label>
+            <input type="range" id="starOpacity" min="0" max="90" value="0">
         </div>
         <div class="ctrl">
-            <label>Halo Expand (px) <strong id="eVal">4px</strong></label>
-            <input type="range" id="expand" min="1" max="15" value="4">
+            <label>Star Edge Trim (px) <strong id="trimVal">1px</strong></label>
+            <input type="range" id="edgeTrim" min="0" max="5" value="1">
         </div>
         <div class="ctrl">
             <label>JPG/WebP Quality <strong id="qVal">95%</strong></label>
@@ -322,16 +338,21 @@
 
     <div class="preview-box" id="previewBox">
         <div class="preview-header">
-            <span>🔍 Live Corner Preview (Tune sliders before batch run)</span>
-            <select id="previewSelect"></select>
+            <span>🔍 Live Corner Preview</span>
+            <div class="preview-tools">
+                <label class="check-row">
+                    <input type="checkbox" id="showMask"> Show Detected Star Mask (Red)
+                </label>
+                <select id="previewSelect"></select>
+            </div>
         </div>
         <div class="preview-pair">
             <div class="preview-card">
-                <span>Original Corner</span>
+                <span id="beforeLabel">Original Corner</span>
                 <canvas id="prevBefore"></canvas>
             </div>
             <div class="preview-card">
-                <span>Cleaned Result</span>
+                <span id="afterLabel">Cleaned Result</span>
                 <canvas id="prevAfter"></canvas>
             </div>
         </div>
@@ -378,21 +399,19 @@ let stopRequested = false;
 let previewImgCache = { index: -1, img: null };
 let previewTimer = null;
 
-const sliderMap = [
-    ['areaW', 'wVal', '%'],
-    ['areaH', 'hVal', '%'],
-    ['sens', 'sVal', ''],
-    ['expand', 'eVal', 'px'],
-    ['quality', 'qVal', '%']
-];
-sliderMap.forEach(([id, lbl, suffix]) => {
+function bindSlider(id, lbl, formatFn) {
     $(id).addEventListener('input', () => {
-        $(lbl).textContent = $(id).value + suffix;
+        $(lbl).textContent = formatFn($(id).value);
         schedulePreview();
     });
-});
-$('pos').addEventListener('change', schedulePreview);
-$('mode').addEventListener('change', schedulePreview);
+}
+bindSlider('areaSize', 'areaVal', v => v + '%');
+bindSlider('starScale', 'scaleVal', v => v + '%');
+bindSlider('starOpacity', 'opVal', v => v == 0 ? 'Auto' : v + '%');
+bindSlider('edgeTrim', 'trimVal', v => v + 'px');
+bindSlider('quality', 'qVal', v => v + '%');
+
+['engine', 'pos', 'showMask'].forEach(id => $(id).addEventListener('change', schedulePreview));
 previewSelect.addEventListener('change', () => {
     previewImgCache = { index: -1, img: null };
     schedulePreview();
@@ -490,7 +509,7 @@ function handleFiles(files) {
     }
 
     previewBox.style.display = 'block';
-    msg.textContent = fileList.length + " image(s) ready. Adjust sliders & check preview.";
+    msg.textContent = fileList.length + " image(s) ready. Check Live Preview before running.";
     runBtn.disabled = false;
     dlBtn.style.display = 'none';
     progWrap.style.display = 'none';
@@ -499,14 +518,15 @@ function handleFiles(files) {
 
 function getSettings() {
     return {
-        areaW: parseFloat($('areaW').value) / 100,
-        areaH: parseFloat($('areaH').value) / 100,
-        sens: parseInt($('sens').value, 10),
-        expand: parseInt($('expand').value, 10),
+        engine: $('engine').value,
         pos: $('pos').value,
-        mode: $('mode').value,
         outFmt: $('outFmt').value,
-        quality: parseInt($('quality').value, 10) / 100
+        areaFrac: parseFloat($('areaSize').value) / 100,
+        starScale: parseFloat($('starScale').value) / 100,
+        starOpacity: parseFloat($('starOpacity').value) / 100, // 0 = auto
+        edgeTrim: parseInt($('edgeTrim').value, 10),
+        quality: parseInt($('quality').value, 10) / 100,
+        showMask: $('showMask').checked
     };
 }
 
@@ -518,34 +538,17 @@ function replaceExt(filename, newExt) {
 
 function getOutputFormat(file, outFmt) {
     const name = file.name || 'image.jpg';
+    if (outFmt === 'jpg') return { mime: 'image/jpeg', label: 'JPG', isOpaque: true, outName: replaceExt(name, 'jpg') };
+    if (outFmt === 'webp') return { mime: 'image/webp', label: 'WEBP', isOpaque: false, outName: replaceExt(name, 'webp') };
+    if (outFmt === 'png') return { mime: 'image/png', label: 'PNG', isOpaque: false, outName: replaceExt(name, 'png') };
 
-    if (outFmt === 'jpg') {
-        return { mime: 'image/jpeg', label: 'JPG', isOpaque: true, outName: replaceExt(name, 'jpg') };
-    }
-    if (outFmt === 'webp') {
-        return { mime: 'image/webp', label: 'WEBP', isOpaque: false, outName: replaceExt(name, 'webp') };
-    }
-    if (outFmt === 'png') {
-        return { mime: 'image/png', label: 'PNG', isOpaque: false, outName: replaceExt(name, 'png') };
-    }
-
-    // "Same as Original"
     const dot = name.lastIndexOf('.');
     const ext = dot !== -1 ? name.slice(dot + 1).toLowerCase() : '';
-
-    if (ext === 'jpg' || ext === 'jpeg' || ext === 'jfif') {
-        return { mime: 'image/jpeg', label: 'JPG', isOpaque: true, outName: name };
-    }
-    if (ext === 'webp') {
-        return { mime: 'image/webp', label: 'WEBP', isOpaque: false, outName: name };
-    }
-    if (ext === 'png') {
-        return { mime: 'image/png', label: 'PNG', isOpaque: false, outName: name };
-    }
-    if (file.type === 'image/jpeg') return { mime: 'image/jpeg', label: 'JPG', isOpaque: true, outName: replaceExt(name, 'jpg') };
+    if (ext === 'jpg' || ext === 'jpeg' || ext === 'jfif') return { mime: 'image/jpeg', label: 'JPG', isOpaque: true, outName: name };
+    if (ext === 'webp') return { mime: 'image/webp', label: 'WEBP', isOpaque: false, outName: name };
+    if (ext === 'png') return { mime: 'image/png', label: 'PNG', isOpaque: false, outName: name };
     if (file.type === 'image/webp') return { mime: 'image/webp', label: 'WEBP', isOpaque: false, outName: replaceExt(name, 'webp') };
     if (file.type === 'image/png') return { mime: 'image/png', label: 'PNG', isOpaque: false, outName: replaceExt(name, 'png') };
-
     return { mime: 'image/jpeg', label: 'JPG', isOpaque: true, outName: replaceExt(name, 'jpg') };
 }
 
@@ -562,7 +565,7 @@ function loadImage(file) {
 function schedulePreview() {
     if (!fileList.length) return;
     clearTimeout(previewTimer);
-    previewTimer = setTimeout(updateLivePreview, 80);
+    previewTimer = setTimeout(updateLivePreview, 60);
 }
 
 async function updateLivePreview() {
@@ -581,296 +584,517 @@ async function updateLivePreview() {
 
         prevBefore.width = roi.w;
         prevBefore.height = roi.h;
-        prevBefore.getContext('2d').drawImage(img, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+        const bCtx = prevBefore.getContext('2d', { willReadFrequently: true });
+        bCtx.drawImage(img, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
 
         prevAfter.width = roi.w;
         prevAfter.height = roi.h;
         const aCtx = prevAfter.getContext('2d', { willReadFrequently: true });
         aCtx.drawImage(img, roi.x, roi.y, roi.w, roi.h, 0, 0, roi.w, roi.h);
+
         const imgData = aCtx.getImageData(0, 0, roi.w, roi.h);
-        inpaintCorner(imgData, roi, cfg);
+        const info = processCorner(imgData, roi, cfg, Math.min(w, h));
         aCtx.putImageData(imgData, 0, 0);
-    } catch (err) {}
+
+        if (cfg.showMask && info && info.mask) {
+            const bData = bCtx.getImageData(0, 0, roi.w, roi.h);
+            const bd = bData.data;
+            for (let i = 0; i < info.mask.length; i++) {
+                const m = info.mask[i];
+                if (m > 0.05) {
+                    const p = i * 4;
+                    bd[p] = Math.min(255, bd[p] * (1 - m * 0.6) + 255 * m * 0.6);
+                    bd[p + 1] = bd[p + 1] * (1 - m * 0.6);
+                    bd[p + 2] = bd[p + 2] * (1 - m * 0.6);
+                }
+            }
+            bCtx.putImageData(bData, 0, 0);
+        }
+
+        $('afterLabel').textContent = info && info.alphaUsed
+            ? `Cleaned Result (Detected α ≈ ${Math.round(info.alphaUsed * 100)}%)`
+            : 'Cleaned Result';
+    } catch (err) {
+        console.error(err);
+    }
 }
 
 function computeROI(imgW, imgH, cfg) {
-    const targetW = Math.max(24, Math.round(imgW * cfg.areaW));
-    const targetH = Math.max(24, Math.round(imgH * cfg.areaH));
-    const pad = Math.min(20, Math.max(8, Math.round(Math.min(targetW, targetH) * 0.12)));
+    const shortSide = Math.min(imgW, imgH);
+    const size = Math.max(64, Math.round(shortSide * cfg.areaFrac));
+    const pad = Math.min(24, Math.max(12, Math.round(size * 0.18)));
 
-    let x = 0, y = 0, w = targetW, h = targetH;
+    const w = Math.min(imgW, size + pad);
+    const h = Math.min(imgH, size + pad);
+    let x = 0, y = 0;
     let padLeft = 0, padRight = 0, padTop = 0, padBottom = 0;
 
     if (cfg.pos === 'br') {
-        padLeft = Math.min(pad, imgW - targetW);
-        padTop = Math.min(pad, imgH - targetH);
-        w = targetW + padLeft;
-        h = targetH + padTop;
-        x = imgW - w;
-        y = imgH - h;
+        x = imgW - w; y = imgH - h;
+        padLeft = w - size; padTop = h - size;
     } else if (cfg.pos === 'bl') {
-        padRight = Math.min(pad, imgW - targetW);
-        padTop = Math.min(pad, imgH - targetH);
-        w = targetW + padRight;
-        h = targetH + padTop;
-        x = 0;
-        y = imgH - h;
+        x = 0; y = imgH - h;
+        padRight = w - size; padTop = h - size;
     } else if (cfg.pos === 'tr') {
-        padLeft = Math.min(pad, imgW - targetW);
-        padBottom = Math.min(pad, imgH - targetH);
-        w = targetW + padLeft;
-        h = targetH + padBottom;
-        x = imgW - w;
-        y = 0;
+        x = imgW - w; y = 0;
+        padLeft = w - size; padBottom = h - size;
     } else {
-        padRight = Math.min(pad, imgW - targetW);
-        padBottom = Math.min(pad, imgH - targetH);
-        w = targetW + padRight;
-        h = targetH + padBottom;
-        x = 0;
-        y = 0;
+        x = 0; y = 0;
+        padRight = w - size; padBottom = h - size;
     }
     return { x, y, w, h, padLeft, padRight, padTop, padBottom };
 }
 
-function inpaintCorner(imgData, roi, cfg) {
+/* ============================================================
+   1. 4-POINT GOOGLE SPARKLE STAR TEMPLATE & AUTO-DETECTOR
+   ============================================================ */
+
+// Evaluates smooth anti-aliased 4-point sparkle star alpha in [0,1]
+// Google Gemini/Flow sparkle matches superellipse |u|^0.58 + |v|^0.58 <= 1
+function evalStarAlpha(dx, dy, R, power = 0.58) {
+    const ax = Math.abs(dx) / R;
+    const ay = Math.abs(dy) / R;
+    if (ax > 1.15 || ay > 1.15) return 0;
+
+    // 3x3 supersampling for crisp anti-aliased edges
+    let hits = 0;
+    const step = 1 / (3 * R);
+    for (let sy = -1; sy <= 1; sy++) {
+        const uy = Math.abs(dy + sy * 0.333) / R;
+        const py = Math.pow(uy, power);
+        for (let sx = -1; sx <= 1; sx++) {
+            const ux = Math.abs(dx + sx * 0.333) / R;
+            if (Math.pow(ux, power) + py <= 1.0) hits++;
+        }
+    }
+    return hits / 9;
+}
+
+function buildLumAndSAT(d, W, H) {
+    const total = W * H;
+    const lum = new Float32Array(total);
+    const satW = W + 1;
+    const sat = new Float64Array(satW * (H + 1));
+    for (let y = 0; y < H; y++) {
+        let rowSum = 0;
+        const yOff = y * W;
+        const satRow = (y + 1) * satW;
+        const satPrev = y * satW;
+        for (let x = 0; x < W; x++) {
+            const p = (yOff + x) * 4;
+            const l = d[p] * 0.299 + d[p + 1] * 0.587 + d[p + 2] * 0.114;
+            lum[yOff + x] = l;
+            rowSum += l;
+            sat[satRow + x + 1] = sat[satPrev + x + 1] + rowSum;
+        }
+    }
+    return { lum, sat, satW };
+}
+
+function detectGoogleStar(d, W, H, roi, shortSide, starScale) {
+    const { lum } = buildLumAndSAT(d, W, H);
+
+    // Typical Google Flow/Gemini star radius is ~2.2% to 3.4% of shortSide (diameter ~4.5%-6.8%)
+    const baseR = Math.max(8, Math.round(shortSide * 0.024 * starScale));
+    const radii = [
+        Math.max(7, Math.round(baseR * 0.80)),
+        baseR,
+        Math.round(baseR * 1.22),
+        Math.round(baseR * 1.48)
+    ];
+
+    const minX = Math.max(roi.padLeft + 4, 6);
+    const maxX = Math.min(W - roi.padRight - 4, W - 6);
+    const minY = Math.max(roi.padTop + 4, 6);
+    const maxY = Math.min(H - roi.padBottom - 4, H - 6);
+
+    let bestScore = -1e9;
+    let best = { cx: (minX + maxX) >> 1, cy: (minY + maxY) >> 1, R: baseR };
+
+    // Coarse search (step 2) using star-vs-ring contrast (immune to 2-background straight edges!)
+    for (const R of radii) {
+        const inPts = [];
+        const outPts = [];
+        const lim = Math.ceil(R * 1.25);
+
+        for (let dy = -lim; dy <= lim; dy += 2) {
+            for (let dx = -lim; dx <= lim; dx += 2) {
+                const ax = Math.abs(dx) / R;
+                const ay = Math.abs(dy) / R;
+                const val = Math.pow(ax, 0.58) + Math.pow(ay, 0.58);
+                if (val <= 0.85) {
+                    inPts.push(dx, dy);
+                } else if (val >= 1.15 && val <= 1.75 && ax <= 1.2 && ay <= 1.2) {
+                    outPts.push(dx, dy);
+                }
+            }
+        }
+        if (inPts.length < 6 || outPts.length < 6) continue;
+
+        const margin = Math.ceil(R * 0.6);
+        const sx0 = Math.max(minX, margin);
+        const sx1 = Math.min(maxX, W - margin - 1);
+        const sy0 = Math.max(minY, margin);
+        const sy1 = Math.min(maxY, H - margin - 1);
+
+        for (let cy = sy0; cy <= sy1; cy += 2) {
+            for (let cx = sx0; cx <= sx1; cx += 2) {
+                let inSum = 0, inN = 0;
+                for (let k = 0; k < inPts.length; k += 2) {
+                    const x = cx + inPts[k], y = cy + inPts[k + 1];
+                    if (x >= 0 && x < W && y >= 0 && y < H) {
+                        inSum += lum[y * W + x];
+                        inN++;
+                    }
+                }
+                let outSum = 0, outN = 0;
+                for (let k = 0; k < outPts.length; k += 2) {
+                    const x = cx + outPts[k], y = cy + outPts[k + 1];
+                    if (x >= 0 && x < W && y >= 0 && y < H) {
+                        outSum += lum[y * W + x];
+                        outN++;
+                    }
+                }
+                if (inN < 4 || outN < 4) continue;
+                const score = (inSum / inN) - (outSum / outN);
+                if (score > bestScore) {
+                    bestScore = score;
+                    best = { cx, cy, R };
+                }
+            }
+        }
+    }
+
+    // Fine 1-pixel refinement around best (cx, cy, R)
+    let refined = { ...best };
+    let refinedScore = bestScore;
+    for (let dR = -2; dR <= 2; dR++) {
+        const R = Math.max(6, best.R + dR);
+        const inPts = [], outPts = [];
+        const lim = Math.ceil(R * 1.2);
+        for (let dy = -lim; dy <= lim; dy++) {
+            for (let dx = -lim; dx <= lim; dx++) {
+                const ax = Math.abs(dx) / R;
+                const ay = Math.abs(dy) / R;
+                const val = Math.pow(ax, 0.58) + Math.pow(ay, 0.58);
+                if (val <= 0.88) inPts.push(dx, dy);
+                else if (val >= 1.12 && val <= 1.55 && ax <= 1.15 && ay <= 1.15) outPts.push(dx, dy);
+            }
+        }
+        for (let dy = -2; dy <= 2; dy++) {
+            for (let dx = -2; dx <= 2; dx++) {
+                const cx = best.cx + dx, cy = best.cy + dy;
+                let inSum = 0, inN = 0, outSum = 0, outN = 0;
+                for (let k = 0; k < inPts.length; k += 2) {
+                    const x = cx + inPts[k], y = cy + inPts[k + 1];
+                    if (x >= 0 && x < W && y >= 0 && y < H) { inSum += lum[y * W + x]; inN++; }
+                }
+                for (let k = 0; k < outPts.length; k += 2) {
+                    const x = cx + outPts[k], y = cy + outPts[k + 1];
+                    if (x >= 0 && x < W && y >= 0 && y < H) { outSum += lum[y * W + x]; outN++; }
+                }
+                if (inN < 5 || outN < 5) continue;
+                const score = (inSum / inN) - (outSum / outN);
+                if (score > refinedScore) {
+                    refinedScore = score;
+                    refined = { cx, cy, R };
+                }
+            }
+        }
+    }
+
+    // Estimate opacity alpha from (L_in - L_out) / (255 - L_out)
+    let estAlpha = 0.5;
+    {
+        const { cx, cy, R } = refined;
+        const ratios = [];
+        const lim = Math.ceil(R * 1.1);
+        for (let dy = -lim; dy <= lim; dy++) {
+            for (let dx = -lim; dx <= lim; dx++) {
+                const ax = Math.abs(dx) / R, ay = Math.abs(dy) / R;
+                const val = Math.pow(ax, 0.58) + Math.pow(ay, 0.58);
+                if (val <= 0.72) {
+                    const x = cx + dx, y = cy + dy;
+                    // Sample corresponding nearest ring pixel along same radial direction
+                    const len = Math.hypot(dx, dy) || 1;
+                    const ox = Math.round(cx + (dx / len) * (R * 1.18));
+                    const oy = Math.round(cy + (dy / len) * (R * 1.18));
+                    if (x >= 0 && x < W && y >= 0 && y < H && ox >= 0 && ox < W && oy >= 0 && oy < H) {
+                        const lin = lum[y * W + x];
+                        const lout = lum[oy * W + ox];
+                        if (255 - lout > 25 && lin > lout + 3) {
+                            ratios.push((lin - lout) / (255 - lout));
+                        }
+                    }
+                }
+            }
+        }
+        if (ratios.length > 5) {
+            ratios.sort((a, b) => a - b);
+            estAlpha = Math.max(0.12, Math.min(0.88, ratios[Math.floor(ratios.length * 0.5)]));
+        }
+    }
+
+    return { ...refined, estAlpha, score: refinedScore };
+}
+
+/* ============================================================
+   2. EDGE-PRESERVING PATCH INPAINTING (NO BLUR!)
+   ============================================================ */
+
+function patchInpaint(d, W, H, binMask) {
+    const total = W * H;
+    const unfilled = new Uint8Array(binMask);
+
+    let remaining = 0;
+    for (let i = 0; i < total; i++) if (unfilled[i]) remaining++;
+    if (remaining === 0) return;
+
+    const half = 2; // 5x5 patch
+    const searchRad = 18;
+    const maxLoops = W + H;
+
+    for (let step = 0; step < maxLoops && remaining > 0; step++) {
+        // Find current boundary pixels (unfilled pixels touching at least 2 known pixels)
+        const boundary = [];
+        for (let y = 0; y < H; y++) {
+            const row = y * W;
+            for (let x = 0; x < W; x++) {
+                const i = row + x;
+                if (!unfilled[i]) continue;
+                let knownN = 0;
+                for (let dy = -1; dy <= 1; dy++) {
+                    const ny = y + dy;
+                    if (ny < 0 || ny >= H) continue;
+                    for (let dx = -1; dx <= 1; dx++) {
+                        if (dx === 0 && dy === 0) continue;
+                        const nx = x + dx;
+                        if (nx >= 0 && nx < W && !unfilled[ny * W + nx]) knownN++;
+                    }
+                }
+                if (knownN > 0) boundary.push({ i, x, y, knownN });
+            }
+        }
+        if (!boundary.length) break;
+
+        // Fill pixels with MOST known neighbors first (preserves edges!)
+        boundary.sort((a, b) => b.knownN - a.knownN);
+
+        for (let b = 0; b < boundary.length; b++) {
+            const { i, x, y } = boundary[b];
+            if (!unfilled[i]) continue;
+
+            // Collect known offsets in 5x5 patch around (x,y)
+            const kOff = [];
+            for (let dy = -half; dy <= half; dy++) {
+                const py = y + dy;
+                if (py < 0 || py >= H) continue;
+                for (let dx = -half; dx <= half; dx++) {
+                    const px = x + dx;
+                    if (px < 0 || px >= W) continue;
+                    const pi = py * W + px;
+                    if (!unfilled[pi]) {
+                        const idx = pi * 4;
+                        kOff.push(dx, dy, d[idx], d[idx + 1], d[idx + 2]);
+                    }
+                }
+            }
+
+            let bestSSD = 1e15;
+            let bestR = d[i * 4], bestG = d[i * 4 + 1], bestB = d[i * 4 + 2];
+            let found = false;
+
+            const sy0 = Math.max(half, y - searchRad);
+            const sy1 = Math.min(H - 1 - half, y + searchRad);
+            const sx0 = Math.max(half, x - searchRad);
+            const sx1 = Math.min(W - 1 - half, x + searchRad);
+
+            // Search clean neighborhood for best matching patch (step 2 for speed, then refine)
+            let bestSX = -1, bestSY = -1;
+            for (let sy = sy0; sy <= sy1; sy += 2) {
+                for (let sx = sx0; sx <= sx1; sx += 2) {
+                    if (binMask[sy * W + sx]) continue;
+                    let ssd = 0;
+                    let valid = true;
+                    for (let k = 0; k < kOff.length; k += 5) {
+                        const tx = sx + kOff[k], ty = sy + kOff[k + 1];
+                        const ti = ty * W + tx;
+                        if (binMask[ti]) { valid = false; break; }
+                        const p = ti * 4;
+                        const dr = d[p] - kOff[k + 2];
+                        const dg = d[p + 1] - kOff[k + 3];
+                        const db = d[p + 2] - kOff[k + 4];
+                        ssd += dr * dr + dg * dg + db * db;
+                        if (ssd >= bestSSD) break;
+                    }
+                    if (valid && ssd < bestSSD) {
+                        bestSSD = ssd;
+                        bestSX = sx; bestSY = sy;
+                        found = true;
+                    }
+                }
+            }
+
+            // 1px refinement around best match
+            if (found) {
+                for (let dy = -1; dy <= 1; dy++) {
+                    const sy = bestSY + dy;
+                    if (sy < half || sy > H - 1 - half) continue;
+                    for (let dx = -1; dx <= 1; dx++) {
+                        const sx = bestSX + dx;
+                        if (sx < half || sx > W - 1 - half) continue;
+                        if (binMask[sy * W + sx]) continue;
+                        let ssd = 0, valid = true;
+                        for (let k = 0; k < kOff.length; k += 5) {
+                            const tx = sx + kOff[k], ty = sy + kOff[k + 1];
+                            const ti = ty * W + tx;
+                            if (binMask[ti]) { valid = false; break; }
+                            const p = ti * 4;
+                            const dr = d[p] - kOff[k + 2];
+                            const dg = d[p + 1] - kOff[k + 3];
+                            const db = d[p + 2] - kOff[k + 4];
+                            ssd += dr * dr + dg * dg + db * db;
+                            if (ssd >= bestSSD) break;
+                        }
+                        if (valid && ssd < bestSSD) {
+                            bestSSD = ssd;
+                            const p = (sy * W + sx) * 4;
+                            bestR = d[p]; bestG = d[p + 1]; bestB = d[p + 2];
+                        }
+                    }
+                }
+                const p0 = (bestSY * W + bestSX) * 4;
+                if (bestR === d[i * 4] && bestG === d[i * 4 + 1] && bestB === d[i * 4 + 2]) {
+                    bestR = d[p0]; bestG = d[p0 + 1]; bestB = d[p0 + 2];
+                }
+            } else {
+                // Fallback to immediate known neighbors if search area is fully masked
+                let rs = 0, gs = 0, bs = 0, c = 0;
+                for (let k = 0; k < kOff.length; k += 5) {
+                    rs += kOff[k + 2]; gs += kOff[k + 3]; bs += kOff[k + 4]; c++;
+                }
+                if (c > 0) { bestR = rs / c; bestG = gs / c; bestB = bs / c; }
+            }
+
+            const idx = i * 4;
+            d[idx] = bestR;
+            d[idx + 1] = bestG;
+            d[idx + 2] = bestB;
+            unfilled[i] = 0;
+            remaining--;
+        }
+    }
+}
+
+/* ============================================================
+   3. MAIN CORNER PROCESSOR
+   ============================================================ */
+
+function processCorner(imgData, roi, cfg, shortSide) {
     const d = imgData.data;
     const W = roi.w;
     const H = roi.h;
     const total = W * H;
 
-    const minX = roi.padLeft;
-    const maxX = W - roi.padRight;
-    const minY = roi.padTop;
-    const maxY = H - roi.padBottom;
+    if (cfg.engine === 'star_unblend' || cfg.engine === 'star_patch') {
+        const star = detectGoogleStar(d, W, H, roi, shortSide, cfg.starScale);
+        const alphaStrength = cfg.starOpacity > 0 ? cfg.starOpacity : star.estAlpha;
+        const floatMask = new Float32Array(total);
+        const clippedMask = new Uint8Array(total);
 
-    const mask = new Uint8Array(total);
+        const R = star.R + cfg.edgeTrim * 0.6;
+        const lim = Math.ceil(R + 3);
 
-    if (cfg.mode === 'box') {
-        for (let y = minY; y < maxY; y++) {
-            const row = y * W;
-            for (let x = minX; x < maxX; x++) mask[row + x] = 1;
-        }
-    } else {
-        const satW = W + 1;
-        const sat = new Float64Array(satW * (H + 1));
-        const lumArr = new Float32Array(total);
+        for (let dy = -lim; dy <= lim; dy++) {
+            const y = star.cy + dy;
+            if (y < 0 || y >= H) continue;
+            for (let dx = -lim; dx <= lim; dx++) {
+                const x = star.cx + dx;
+                if (x < 0 || x >= W) continue;
+                const shape = evalStarAlpha(dx, dy, R, 0.58);
+                if (shape > 0.01) {
+                    const i = y * W + x;
+                    floatMask[i] = shape;
 
-        for (let y = 0; y < H; y++) {
-            let rowSum = 0;
-            const yOff = y * W;
-            const satRow = (y + 1) * satW;
-            const satPrev = y * satW;
-            for (let x = 0; x < W; x++) {
-                const idx = (yOff + x) * 4;
-                const lum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
-                lumArr[yOff + x] = lum;
-                rowSum += lum;
-                sat[satRow + x + 1] = sat[satPrev + x + 1] + rowSum;
+                    if (cfg.engine === 'star_unblend') {
+                        const a = Math.min(0.90, shape * alphaStrength);
+                        const p = i * 4;
+                        // If pixel is clipped to pure white inside star, mark for patch fallback
+                        if (d[p] >= 252 && d[p + 1] >= 252 && d[p + 2] >= 252 && a > 0.35) {
+                            clippedMask[i] = 1;
+                        } else {
+                            const inv = 1 / (1 - a);
+                            d[p]     = Math.max(0, Math.min(255, Math.round((d[p]     - 255 * a) * inv)));
+                            d[p + 1] = Math.max(0, Math.min(255, Math.round((d[p + 1] - 255 * a) * inv)));
+                            d[p + 2] = Math.max(0, Math.min(255, Math.round((d[p + 2] - 255 * a) * inv)));
+                        }
+                    } else {
+                        if (shape > 0.12) clippedMask[i] = 1;
+                    }
+                }
             }
         }
 
-        const radius = Math.max(8, Math.min(28, Math.round(Math.min(W, H) * 0.16)));
+        // Run edge-preserving patch inpaint ONLY on clipped pixels (or full star in star_patch mode)
+        patchInpaint(d, W, H, clippedMask);
+        return { mask: floatMask, alphaUsed: alphaStrength };
+    }
 
-        // Extended Sensitivity Curve (10 to 200)
-        // 10–100: normal to strong | 101–200: ultra-aggressive for faint stains/halos
-        const diffThresh = cfg.sens <= 100
-            ? (55 - (cfg.sens - 10) * 0.52)
-            : Math.max(1.2, 8.2 - (cfg.sens - 100) * 0.07);
+    // Engine 3: Smart Light Logo + Edge-Preserving Patch Inpaint
+    const { lum, sat, satW } = buildLumAndSAT(d, W, H);
+    const binMask = new Uint8Array(total);
+    const floatMask = new Float32Array(total);
+    const radius = Math.max(8, Math.min(20, Math.round(Math.min(W, H) * 0.14)));
 
-        const brightThresh = Math.max(105, 248 - cfg.sens * 0.72);
-        const darkThresh = Math.min(150, 12 + cfg.sens * 0.72);
-        const minLightLum = Math.max(35, 115 - cfg.sens * 0.42);
-        const maxDarkLum = Math.min(220, 140 + cfg.sens * 0.42);
-        const faintBoost = cfg.sens > 100 ? Math.max(1.5, 6 - (cfg.sens - 100) * 0.045) : 6;
+    for (let y = roi.padTop; y < H - roi.padBottom; y++) {
+        const y1 = Math.max(0, y - radius), y2 = Math.min(H - 1, y + radius);
+        const r1 = y1 * satW, r2 = (y2 + 1) * satW;
+        for (let x = roi.padLeft; x < W - roi.padRight; x++) {
+            const x1 = Math.max(0, x - radius), x2 = Math.min(W - 1, x + radius);
+            const area = (x2 - x1 + 1) * (y2 - y1 + 1);
+            const localBg = (sat[r2 + x2 + 1] - sat[r1 + x2 + 1] - sat[r2 + x1] + sat[r1 + x1]) / area;
+            const i = y * W + x;
+            const p = i * 4;
+            const r = d[p], g = d[p + 1], b = d[p + 2];
+            const maxC = Math.max(r, g, b), minC = Math.min(r, g, b);
+            const satVal = maxC === 0 ? 0 : (maxC - minC) / maxC;
+            if (lum[i] - localBg > 18 && satVal < 0.25 && lum[i] > 90) {
+                binMask[i] = 1;
+            }
+        }
+    }
 
-        for (let y = minY; y < maxY; y++) {
-            const y1 = Math.max(0, y - radius);
-            const y2 = Math.min(H - 1, y + radius);
-            const r1 = y1 * satW;
-            const r2 = (y2 + 1) * satW;
+    // Dilate by edgeTrim
+    const temp = new Uint8Array(total);
+    for (let pass = 0; pass < Math.max(1, cfg.edgeTrim); pass++) {
+        temp.set(binMask);
+        for (let y = 1; y < H - 1; y++) {
             const row = y * W;
-
-            for (let x = minX; x < maxX; x++) {
-                const x1 = Math.max(0, x - radius);
-                const x2 = Math.min(W - 1, x + radius);
-                const area = (x2 - x1 + 1) * (y2 - y1 + 1);
-                const localBg = (sat[r2 + x2 + 1] - sat[r1 + x2 + 1] - sat[r2 + x1] + sat[r1 + x1]) / area;
-
+            for (let x = 1; x < W - 1; x++) {
                 const i = row + x;
-                const lum = lumArr[i];
-                const idx = i * 4;
-                const r = d[idx], g = d[idx + 1], b = d[idx + 2];
-                const maxC = r > g ? (r > b ? r : b) : (g > b ? g : b);
-                const minC = r < g ? (r < b ? r : b) : (g < b ? g : b);
-                const satVal = maxC === 0 ? 0 : (maxC - minC) / maxC;
-
-                if (cfg.mode === 'light') {
-                    if ((lum - localBg > diffThresh && lum > minLightLum) || (lum > brightThresh && satVal < 0.35 && lum - localBg > faintBoost)) {
-                        mask[i] = 1;
-                    }
-                } else if (cfg.mode === 'dark') {
-                    if ((localBg - lum > diffThresh && lum < maxDarkLum) || (lum < darkThresh && satVal < 0.35 && localBg - lum > faintBoost)) {
-                        mask[i] = 1;
-                    }
-                } else {
-                    if (Math.abs(lum - localBg) > diffThresh) {
-                        mask[i] = 1;
-                    }
-                }
-            }
-        }
-
-        const passes = cfg.expand;
-        const temp = new Uint8Array(total);
-        for (let p = 0; p < passes; p++) {
-            temp.set(mask);
-            const diag = (p % 2 === 1);
-            for (let y = minY; y < maxY; y++) {
-                const row = y * W;
-                for (let x = minX; x < maxX; x++) {
-                    const i = row + x;
-                    if (temp[i] === 1) continue;
-                    if (
-                        (x > 0 && temp[i - 1]) ||
-                        (x < W - 1 && temp[i + 1]) ||
-                        (y > 0 && temp[i - W]) ||
-                        (y < H - 1 && temp[i + W]) ||
-                        (diag && (
-                            (x > 0 && y > 0 && temp[i - W - 1]) ||
-                            (x < W - 1 && y > 0 && temp[i - W + 1]) ||
-                            (x > 0 && y < H - 1 && temp[i + W - 1]) ||
-                            (x < W - 1 && y < H - 1 && temp[i + W + 1])
-                        ))
-                    ) {
-                        mask[i] = 1;
-                    }
-                }
+                if (temp[i]) continue;
+                if (temp[i - 1] || temp[i + 1] || temp[i - W] || temp[i + W]) binMask[i] = 1;
             }
         }
     }
+    for (let i = 0; i < total; i++) floatMask[i] = binMask[i];
 
-    const maskedIndices = [];
-    for (let i = 0; i < total; i++) {
-        if (mask[i] === 1) maskedIndices.push(i);
-    }
-    if (!maskedIndices.length) return;
-
-    let cleanSum = 0, cleanSq = 0, cleanN = 0;
-    for (let i = 0; i < total; i += 4) {
-        if (mask[i] === 0) {
-            const idx = i * 4;
-            const lum = d[idx] * 0.299 + d[idx + 1] * 0.587 + d[idx + 2] * 0.114;
-            cleanSum += lum;
-            cleanSq += lum * lum;
-            cleanN++;
-        }
-    }
-    let noiseAmp = 0;
-    if (cleanN > 20) {
-        const mean = cleanSum / cleanN;
-        const variance = Math.max(0, (cleanSq / cleanN) - mean * mean);
-        noiseAmp = Math.min(5.5, Math.sqrt(variance) * 0.18);
-    }
-
-    const unfilled = new Uint8Array(mask);
-    let active = maskedIndices.slice();
-    const maxLoops = W + H + 50;
-
-    for (let step = 0; step < maxLoops && active.length > 0; step++) {
-        const toFill = [];
-        const nextActive = [];
-
-        for (let k = 0; k < active.length; k++) {
-            const i = active[k];
-            const y = (i / W) | 0;
-            const x = i - y * W;
-
-            let rSum = 0, gSum = 0, bSum = 0, wSum = 0;
-
-            for (let dy = -1; dy <= 1; dy++) {
-                const ny = y + dy;
-                if (ny < 0 || ny >= H) continue;
-                const nRow = ny * W;
-                for (let dx = -1; dx <= 1; dx++) {
-                    if (dx === 0 && dy === 0) continue;
-                    const nx = x + dx;
-                    if (nx < 0 || nx >= W) continue;
-                    const ni = nRow + nx;
-                    if (unfilled[ni] === 0) {
-                        const weight = (dx === 0 || dy === 0) ? 1.0 : 0.707;
-                        const nIdx = ni * 4;
-                        rSum += d[nIdx] * weight;
-                        gSum += d[nIdx + 1] * weight;
-                        bSum += d[nIdx + 2] * weight;
-                        wSum += weight;
-                    }
-                }
-            }
-
-            if (wSum > 0) {
-                toFill.push(i, rSum / wSum, gSum / wSum, bSum / wSum);
-            } else {
-                nextActive.push(i);
-            }
-        }
-
-        if (!toFill.length) break;
-
-        for (let j = 0; j < toFill.length; j += 4) {
-            const i = toFill[j];
-            const idx = i * 4;
-            d[idx] = toFill[j + 1];
-            d[idx + 1] = toFill[j + 2];
-            d[idx + 2] = toFill[j + 3];
-            unfilled[i] = 0;
-        }
-        active = nextActive;
-    }
-
-    const smoothPasses = Math.min(30, Math.max(12, Math.round(Math.sqrt(maskedIndices.length) * 0.25)));
-    for (let s = 0; s < smoothPasses; s++) {
-        for (let k = 0; k < maskedIndices.length; k++) {
-            const i = maskedIndices[k];
-            const y = (i / W) | 0;
-            const x = i - y * W;
-            let r = 0, g = 0, b = 0, c = 0;
-
-            if (x > 0) { const n = (i - 1) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
-            if (x < W - 1) { const n = (i + 1) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
-            if (y > 0) { const n = (i - W) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
-            if (y < H - 1) { const n = (i + W) * 4; r += d[n]; g += d[n+1]; b += d[n+2]; c++; }
-
-            if (c > 0) {
-                const idx = i * 4;
-                d[idx] = r / c;
-                d[idx + 1] = g / c;
-                d[idx + 2] = b / c;
-            }
-        }
-    }
-
-    if (noiseAmp > 0.5) {
-        for (let k = 0; k < maskedIndices.length; k++) {
-            const idx = maskedIndices[k] * 4;
-            const n = (Math.random() - 0.5) * 2 * noiseAmp;
-            d[idx] = Math.max(0, Math.min(255, d[idx] + n));
-            d[idx + 1] = Math.max(0, Math.min(255, d[idx + 1] + n));
-            d[idx + 2] = Math.max(0, Math.min(255, d[idx + 2] + n));
-        }
-    }
+    patchInpaint(d, W, H, binMask);
+    return { mask: floatMask, alphaUsed: 0 };
 }
+
+/* ============================================================
+   4. BATCH PROCESSING & ZIP EXPORT
+   ============================================================ */
 
 async function processSingleFile(file, cfg) {
     const img = await loadImage(file);
     const fmt = getOutputFormat(file, cfg.outFmt);
-
     const w = img.naturalWidth || img.width;
     const h = img.naturalHeight || img.height;
 
     workCanvas.width = w;
     workCanvas.height = h;
-
     if (fmt.isOpaque) {
         workCtx.fillStyle = '#ffffff';
         workCtx.fillRect(0, 0, w, h);
@@ -881,15 +1105,12 @@ async function processSingleFile(file, cfg) {
 
     const roi = computeROI(w, h, cfg);
     const imgData = workCtx.getImageData(roi.x, roi.y, roi.w, roi.h);
-    inpaintCorner(imgData, roi, cfg);
+    processCorner(imgData, roi, cfg, Math.min(w, h));
     workCtx.putImageData(imgData, roi.x, roi.y);
 
     const blob = await new Promise(resolve => {
-        if (fmt.mime === 'image/png') {
-            workCanvas.toBlob(resolve, 'image/png');
-        } else {
-            workCanvas.toBlob(resolve, fmt.mime, cfg.quality);
-        }
+        if (fmt.mime === 'image/png') workCanvas.toBlob(resolve, 'image/png');
+        else workCanvas.toBlob(resolve, fmt.mime, cfg.quality);
     });
 
     const scale = Math.min(1, 320 / Math.max(w, h));
@@ -925,7 +1146,6 @@ runBtn.onclick = async () => {
     for (let i = 0; i < fileList.length; i++) {
         if (stopRequested) break;
         msg.textContent = `Processing ${i + 1} / ${fileList.length}: ${fileList[i].name}`;
-
         try {
             const res = await processSingleFile(fileList[i], cfg);
             results.push({ name: res.name, blob: res.blob });
@@ -933,9 +1153,7 @@ runBtn.onclick = async () => {
         } catch (err) {
             failed++;
         }
-
-        const pct = Math.round(((i + 1) / fileList.length) * 100);
-        progBar.style.width = pct + '%';
+        progBar.style.width = Math.round(((i + 1) / fileList.length) * 100) + '%';
         await new Promise(r => setTimeout(r, 0));
     }
 
@@ -1003,7 +1221,6 @@ dlBtn.onclick = async () => {
     dlBtn.disabled = true;
     msg.textContent = "Packing ZIP archive...";
     await new Promise(r => setTimeout(r, 20));
-
     try {
         const zipBlob = await createZip(results);
         const url = URL.createObjectURL(zipBlob);
@@ -1036,24 +1253,18 @@ async function createZip(files) {
         for (let k = 0; k < 8; k++) c = (c & 1) ? (0xEDB88320 ^ (c >>> 1)) : (c >>> 1);
         crcTable[i] = c;
     }
-
     function crc32(buf) {
         let crc = 0xFFFFFFFF;
         for (let i = 0; i < buf.length; i++) crc = crcTable[(crc ^ buf[i]) & 0xFF] ^ (crc >>> 8);
         return (crc ^ 0xFFFFFFFF) >>> 0;
     }
-
     function getUniqueName(rawName) {
         const key = rawName.toLowerCase();
-        if (!usedNames.has(key)) {
-            usedNames.set(key, 1);
-            return rawName;
-        }
+        if (!usedNames.has(key)) { usedNames.set(key, 1); return rawName; }
         const count = usedNames.get(key);
         usedNames.set(key, count + 1);
         const dot = rawName.lastIndexOf('.');
-        if (dot === -1) return `${rawName}_${count}`;
-        return `${rawName.slice(0, dot)}_${count}${rawName.slice(dot)}`;
+        return dot === -1 ? `${rawName}_${count}` : `${rawName.slice(0, dot)}_${count}${rawName.slice(dot)}`;
     }
 
     for (let i = 0; i < files.length; i++) {
@@ -1078,7 +1289,6 @@ async function createZip(files) {
         view.setUint16(26, nameBytes.length, true);
         view.setUint16(28, 0, true);
         header.set(nameBytes, 30);
-
         parts.push(header, dataBuf);
 
         const cdir = new Uint8Array(46 + nameBytes.length);
@@ -1101,7 +1311,6 @@ async function createZip(files) {
         cview.setUint32(38, 0, true);
         cview.setUint32(42, offset, true);
         cdir.set(nameBytes, 46);
-
         centralDir.push(cdir);
         offset += header.length + dataBuf.length;
     }
@@ -1112,7 +1321,6 @@ async function createZip(files) {
         parts.push(centralDir[i]);
         cdirSize += centralDir[i].length;
     }
-
     const eocd = new Uint8Array(22);
     const eview = new DataView(eocd.buffer);
     eview.setUint32(0, 0x06054b50, true);
